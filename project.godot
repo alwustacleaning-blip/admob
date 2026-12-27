@@ -1,0 +1,61 @@
+config_version=5
+
+[application]
+
+config/name="60 Second City"
+config/name_localized={
+"es_ES": "Ciudad de 60 Segundos",
+"pt_BR": "Cidade de 60 Segundos",
+"pt_PT": "Cidade de 60 Segundos",
+"ar": "مدينة الـ60 ثانية",
+"es": "Ciudad de 60 Segundos",
+"fr": "Ville en 60 Secondes",
+"hi": "60 सेकंड सिटी",
+"pt": "Cidade de 60 Segundos"
+}
+config/version="0.9.0"
+run/main_scene="res://src/main.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+boot_splash/bg_color=Color(0.169, 0.157, 0.314, 1)
+boot_splash/image="res://assets/tex/splash.png"
+config/icon="res://assets/tex/icon.png"
+
+[autoload]
+
+Save="*res://src/auto/save.gd"
+Snd="*res://src/auto/snd.gd"
+Native="*res://src/auto/native.gd"
+
+[display]
+
+window/size/viewport_width=1080
+window/size/viewport_height=1920
+window/size/window_width_override=450
+window/size/window_height_override=950
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=1
+
+[gui]
+
+theme/default_font_multichannel_signed_distance_field=false
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=false
+pointing/emulate_mouse_from_touch=true
+
+[internationalization]
+
+locale/translations=PackedStringArray("res://assets/i18n/text.en.translation", "res://assets/i18n/text.ar.translation", "res://assets/i18n/text.es.translation", "res://assets/i18n/text.hi.translation", "res://assets/i18n/text.pt.translation", "res://assets/i18n/text.fr.translation")
+locale/fallback="en"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+anti_aliasing/quality/msaa_3d=1
+lights_and_shadows/directional_shadow/size=2048
+lights_and_shadows/directional_shadow/size.mobile=1536
+environment/defaults/default_clear_color=Color(0.169, 0.157, 0.314, 1)
