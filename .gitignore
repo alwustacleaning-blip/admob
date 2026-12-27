@@ -5,3 +5,10 @@
 keystore.properties
 google-services.json
 __pycache__/
+.claude/.skipper-session
+.skipper/
+.env
+.env.*
+*.jks
+*.p12
+*.pem
