@@ -1,4 +1,4 @@
-# 60 Second City
+# Hurryburg
 
 A tiny city on a clock face, ten disasters, one minute. Godot 4.7.2, portrait, Android 7.0+.
 

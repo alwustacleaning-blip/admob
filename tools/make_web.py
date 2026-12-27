@@ -10,8 +10,8 @@ shutil.copy(R/'store/graphics/icon_512.png', O/'icon.png')
 cfg = re.search(r'const GODOT_CONFIG = (\{.*?\});', (W/'index.html').read_text()).group(1)
 (O/'index.html').write_text('''<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>60 Second City</title>
-<meta name="claude:search" content="Playable browser preview of 60 Second City, a mobile game. A tiny 3D city stands on a clock face and the player has 60 seconds to save it from fires, floods, meteors, blackouts or a giant cat. Drag buildings, build walls and tap hazards. Casual arcade strategy, portrait, six languages.">
+<title>Hurryburg</title>
+<meta name="claude:search" content="Playable browser preview of Hurryburg, a mobile game. A tiny 3D city stands on a clock face and the player has 60 seconds to save it from fires, floods, meteors, blackouts or a giant cat. Drag buildings, build walls and tap hazards. Casual arcade strategy, portrait, six languages.">
 <style>
 html,body{margin:0;height:100%;background:#2b2850;overflow:hidden;touch-action:none}
 #stage{position:fixed;inset:0;margin:auto;max-width:62vh}

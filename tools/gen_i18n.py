@@ -1,7 +1,7 @@
 """Writes assets/i18n/text.csv. Columns: en | ar | es | hi | pt | fr"""
 import csv,os
 T='''
-APP|60 Second City|مدينة الـ60 ثانية|Ciudad de 60 Segundos|60 सेकंड सिटी|Cidade de 60 Segundos|Ville en 60 Secondes
+APP|Hurryburg|Hurryburg|Hurryburg|Hurryburg|Hurryburg|Hurryburg
 PLAY|Play|العب|Jugar|खेलें|Jogar|Jouer
 LEVEL|Level %d|المستوى %d|Nivel %d|लेवल %d|Nível %d|Niveau %d
 MAP|Cities|المدن|Ciudades|शहर|Cidades|Villes

@@ -162,7 +162,7 @@ func _go() -> void:
 	var K = load("res://src/ui/kit.gd")      # needs the autoloads, so not at compile time
 	ui.theme = K.theme()
 	w.add_child(ui)
-	for part in [["60", 520, Vector2(100, 120), K.SUN], ["Second City", 170, Vector2(100, 610), Color.WHITE]]:
+	for part in [["Hurryburg", 186, Vector2(20, 350), K.SUN], ["60 seconds a round", 84, Vector2(20, 590), Color.WHITE]]:
 		var l: Label = K.label(part[0], part[1], part[3], HORIZONTAL_ALIGNMENT_CENTER, int(part[1] * 0.16) + 14)
 		l.position = part[2]
 		l.size = Vector2(900, part[1] * 1.0)

@@ -2,17 +2,7 @@ config_version=5
 
 [application]
 
-config/name="60 Second City"
-config/name_localized={
-"es_ES": "Ciudad de 60 Segundos",
-"pt_BR": "Cidade de 60 Segundos",
-"pt_PT": "Cidade de 60 Segundos",
-"ar": "مدينة الـ60 ثانية",
-"es": "Ciudad de 60 Segundos",
-"fr": "Ville en 60 Secondes",
-"hi": "60 सेकंड सिटी",
-"pt": "Cidade de 60 Segundos"
-}
+config/name="Hurryburg"
 config/version="0.9.0"
 run/main_scene="res://src/main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")

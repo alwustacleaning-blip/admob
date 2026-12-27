@@ -2,7 +2,7 @@
 import os
 R=os.path.join(os.path.dirname(__file__),'..','store','listing')
 L={
-'en-US':("60 Second City: Disaster Game","Save a tiny city from floods, meteors and one giant cat. 60 seconds a round.",
+'en-US':("Hurryburg: Disaster City Game","Save a tiny city from floods, meteors and one giant cat. 60 seconds a round.",
 """A disaster is coming. You have 60 seconds.
 
 Your city stands on the face of a clock, and every building has a face of its own. Drag homes to high ground, raise walls against the sea, blast meteors, rewire the power grid and distract a giant cat with a ball of yarn.
@@ -28,7 +28,7 @@ FAIR PLAY
 • Missing a day never costs you anything
 
 How much of the city can you save?"""),
-'ar':("مدينة الـ60 ثانية: لعبة كوارث","أنقذ مدينة صغيرة من الفيضانات والنيازك وقط عملاق. كل جولة 60 ثانية.",
+'ar':("Hurryburg – مدينة الـ60 ثانية","أنقذ مدينة صغيرة من الفيضانات والنيازك وقط عملاق. كل جولة 60 ثانية.",
 """الكارثة قادمة، ولديك 60 ثانية.
 
 مدينتك تقف على وجه ساعة، ولكل مبنى وجه خاص به. اسحب المنازل إلى الأرض المرتفعة، وابنِ الجدران في وجه البحر، وفجّر النيازك، وأعد توصيل الكهرباء، وألهِ قطاً عملاقاً بكرة صوف.
@@ -54,7 +54,7 @@ How much of the city can you save?"""),
 • غيابك يوماً لا يُفقدك شيئاً
 
 كم ستنقذ من المدينة؟"""),
-'es-419':("Ciudad de 60 Segundos","Salva una ciudad de inundaciones, meteoritos y un gato gigante en 60 segundos.",
+'es-419':("Hurryburg: Salva la ciudad","Salva una ciudad de inundaciones, meteoritos y un gato gigante en 60 segundos.",
 """Se acerca un desastre. Tienes 60 segundos.
 
 Tu ciudad está sobre la esfera de un reloj y cada edificio tiene su propia cara. Lleva las casas a zonas altas, levanta muros contra el mar, destruye meteoritos, reconecta la electricidad y distrae a un gato gigante con un ovillo.
@@ -80,7 +80,7 @@ JUEGO LIMPIO
 • Si faltas un día, no pierdes nada
 
 ¿Cuánto podrás salvar?"""),
-'hi-IN':("60 सेकंड सिटी: आपदा गेम","बाढ़, उल्का और विशाल बिल्ली से छोटे शहर को बचाएँ। हर राउंड 60 सेकंड।",
+'hi-IN':("Hurryburg: शहर बचाओ","बाढ़, उल्का और विशाल बिल्ली से छोटे शहर को बचाएँ। हर राउंड 60 सेकंड।",
 """आपदा आ रही है। आपके पास 60 सेकंड हैं।
 
 आपका शहर एक घड़ी पर बसा है और हर इमारत का अपना चेहरा है। घरों को ऊँची ज़मीन पर खींचें, समुद्र के सामने दीवार बनाएँ, उल्का उड़ाएँ, बिजली दोबारा जोड़ें और विशाल बिल्ली को ऊन के गोले से बहलाएँ।
@@ -106,7 +106,7 @@ JUEGO LIMPIO
 • एक दिन छूटने से कुछ नहीं खोता
 
 आप कितना शहर बचा पाएँगे?"""),
-'pt-BR':("Cidade de 60 Segundos","Salve uma cidade de enchentes, meteoros e um gato gigante em 60 segundos.",
+'pt-BR':("Hurryburg: Salve a cidade","Salve uma cidade de enchentes, meteoros e um gato gigante em 60 segundos.",
 """Um desastre está chegando. Você tem 60 segundos.
 
 Sua cidade fica no mostrador de um relógio e cada prédio tem seu próprio rosto. Arraste as casas para o alto, erga muros contra o mar, destrua meteoros, religue a energia e distraia um gato gigante com um novelo.
@@ -132,7 +132,7 @@ JOGO JUSTO
 • Faltar um dia não faz você perder nada
 
 Quanto da cidade você consegue salvar?"""),
-'fr-FR':("Ville en 60 Secondes","Sauve une ville des inondations, des météores et d’un chat géant en 60 s.",
+'fr-FR':("Hurryburg : sauve la ville","Sauve une ville des inondations, des météores et d’un chat géant en 60 s.",
 """Une catastrophe arrive. Tu as 60 secondes.
 
 Ta ville repose sur le cadran d’une montre et chaque bâtiment a son visage. Glisse les maisons en hauteur, dresse des murs contre la mer, détruis les météores, rebranche le courant et occupe un chat géant avec une pelote de laine.

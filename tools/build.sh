@@ -1,6 +1,6 @@
 #!/bin/sh
-# tools/build.sh apk   -> build/sixty-second-city-test.apk   (debug key, always test ads)
-# tools/build.sh aab   -> build/sixty-second-city-release.aab (upload key from keystore.properties)
+# tools/build.sh apk   -> build/hurryburg-test.apk   (debug key, always test ads)
+# tools/build.sh aab   -> build/hurryburg-release.aab (upload key from keystore.properties)
 # Needs: godot 4.7.2 on PATH, ANDROID_HOME, JDK 17+, and tools/setup_android.py run once.
 set -e
 cd "$(dirname "$0")/.."
@@ -21,7 +21,7 @@ export/android/debug_keystore_user = "androiddebugkey"
 export/android/debug_keystore_pass = "android"
 T
 case "$1" in
-apk) godot --headless --export-debug "Test APK" build/sixty-second-city-test.apk ;;
+apk) godot --headless --export-debug "Test APK" build/hurryburg-test.apk ;;
 aab)
 	[ -f keystore.properties ] || { echo "keystore.properties is missing: see docs/RELEASE.md"; exit 1; }
 	get() { sed -n "s/^$1=//p" keystore.properties; }
@@ -29,6 +29,6 @@ aab)
 	GODOT_ANDROID_KEYSTORE_RELEASE_USER=$(get alias)
 	GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$(get password)
 	export GODOT_ANDROID_KEYSTORE_RELEASE_PATH GODOT_ANDROID_KEYSTORE_RELEASE_USER GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD
-	godot --headless --export-release "Play Store AAB" build/sixty-second-city-release.aab ;;
+	godot --headless --export-release "Play Store AAB" build/hurryburg-release.aab ;;
 *) echo "usage: tools/build.sh apk|aab"; exit 2 ;;
 esac
