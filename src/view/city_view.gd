@@ -53,6 +53,11 @@ var _flash_light := 0.0
 var _env: Environment
 var _dome: MeshInstance3D
 var _base: Node3D
+var _decor: Array[MultiMeshInstance3D] = []
+var _spots: Array[Dictionary] = []    # ground decorations: cell, kind, slot, offset, turn, size, shown
+var _birds: Array[Dictionary] = []
+static var _puff_mesh: Mesh
+static var _puff_mat: StandardMaterial3D
 
 static var _face_tex: Texture2D
 static var _icons := {}
@@ -68,6 +73,7 @@ func setup(s: Sim, city: int) -> void:
 		c.queue_free()
 	for d in [_walls, _rods, _yarns, _cables]: d.clear()
 	bviews.clear(); _cats.clear(); _rocks.clear(); _gears.clear(); _bursts.clear()
+	_decor.clear(); _spots.clear(); _birds.clear()
 	sim = s
 	theme_id = city
 	th = Themes.T[city]
@@ -76,6 +82,7 @@ func setup(s: Sim, city: int) -> void:
 	_make_tiles()
 	_make_buildings()
 	_make_fx()
+	_make_birds()
 	_sync(1.0)
 
 func _mi(mesh: Mesh, mat: Material, parent: Node = self) -> MeshInstance3D:
@@ -209,6 +216,7 @@ func _make_tiles() -> void:
 		_tiles.multimesh.set_instance_custom_data(i, Color(0, 0, 0, 0))
 		_tree_scale[i] = 1.0 if sim.tree[i] else 0.0
 	_trees = _mm(MeshKit.tree(th.tree), _toy, n, false, true)
+	_make_decor()
 	var fm := ShaderMaterial.new()
 	fm.shader = preload("res://assets/shaders/flame.gdshader")
 	_flames = _mm(MeshKit.flame(), fm, n)
@@ -260,6 +268,9 @@ func _make_buildings() -> void:
 		var face := _mi(q, fm, body)
 		face.position = d.face + Vector3(0, 0, 0.012)
 		face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if not low_fx:
+			for p in d.get("smoke", []): body.add_child(_smoke(p, false))
+			for p in d.get("steam", []): body.add_child(_smoke(p, true))
 		var bar := Node3D.new()
 		root.add_child(bar)
 		bar.position = Vector3(0, d.top * 1.32 + 0.28, 0)
@@ -294,6 +305,102 @@ func _make_buildings() -> void:
 		root.add_child(bub)
 		bviews.append({"root": root, "body": body, "mat": mat, "fm": fm, "bar": bar, "fill": parts[1], "bub": bub, "back": back, "pos": root.position,
 			"squash": 0.0, "sv": 0.0, "flash": 0.0, "fc": Color.WHITE, "blink": randf() * 4.0, "dead": 0.0, "hop": 1.0, "from": root.position, "shown": b.hp, "phase": randf() * TAU, "mood": 0})
+
+func _make_decor() -> void:
+	## Grass, flowers, stones or lamps on the ground. They step aside for anything that matters to the game.
+	var r := RandomNumberGenerator.new()
+	r.seed = int(sim.cfg.get("seed", 1)) * 3 + 1
+	var per_kind := [[], [], []]
+	for i in sim.cells.size():
+		var a0 := r.randf() * TAU
+		for slot in 2:
+			if r.randf() < (0.08 if slot == 0 else 0.30):
+				continue
+			var a := a0 + (0.0 if slot == 0 else PI + r.randf_range(-0.8, 0.8))
+			per_kind[r.randi() % 3].append({"cell": i, "off": Vector3(cos(a), 0.0, sin(a)) * r.randf_range(0.42, 0.62),
+				"turn": r.randf() * TAU, "size": r.randf_range(1.05, 1.45), "shown": 0.0})
+	for kind in 3:
+		var list: Array = per_kind[kind]
+		_decor.append(_mm(MeshKit.decor(theme_id, kind), _toy, maxi(1, list.size())))
+		for j in list.size():
+			list[j]["kind"] = kind
+			list[j]["slot"] = j
+			_spots.append(list[j])
+
+func _sync_decor(dt: float) -> void:
+	var marked := {}
+	for m in sim.marks:
+		marked[m.cell] = true
+	for sp in _spots:
+		var i: int = sp.cell
+		var free := sim.occ[i] < 0 and sim.tree[i] == 0 and sim.cable[i] == 0 and sim.wall[i] <= 0.0 and sim.fire[i] <= 0.0 \
+			and sim.burnt[i] <= 0.0 and sim.sand[i] < 0.06 and sim.water[i] < 0.03 and not marked.has(i)
+		sp.shown = move_toward(sp.shown, 1.0 if free else 0.0, dt * 4.0)
+		var k: float = sp.shown * sp.size
+		_put(_decor[sp.kind], sp.slot, cell_pos(i) + sp.off, Vector3(k, k * (1.0 + sin(t * 1.7 + i * 0.7 + sp.turn) * 0.05), k), sp.turn)
+
+func _smoke(at: Vector3, steam: bool) -> CPUParticles3D:
+	## Soft puffs from chimneys and cooling towers.
+	if _puff_mesh == null:
+		var sm := SphereMesh.new()
+		sm.radius = 0.1
+		sm.height = 0.2
+		sm.radial_segments = 8
+		sm.rings = 4
+		_puff_mesh = sm
+		_puff_mat = StandardMaterial3D.new()
+		_puff_mat.vertex_color_use_as_albedo = true
+		_puff_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_puff_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var p := CPUParticles3D.new()
+	p.mesh = _puff_mesh
+	p.material_override = _puff_mat
+	p.amount = 6 if steam else 4
+	p.lifetime = 2.6
+	p.preprocess = 2.6
+	p.local_coords = false
+	p.direction = Vector3(0.15, 1, 0)
+	p.spread = 10.0
+	p.gravity = Vector3(0.22, 0.12, 0.05)
+	p.initial_velocity_min = 0.35
+	p.initial_velocity_max = 0.5
+	p.scale_amount_min = 0.8
+	p.scale_amount_max = 1.1
+	var sc := Curve.new()
+	sc.add_point(Vector2(0, 0.45))
+	sc.add_point(Vector2(1, 1.9))
+	p.scale_amount_curve = sc
+	var base := Color(1, 1, 1) if steam else Color(0.93, 0.92, 0.96)
+	var g := Gradient.new()
+	g.set_color(0, Color(base, 0.0))
+	g.set_color(1, Color(base, 0.0))
+	g.add_point(0.2, Color(base, 0.75 if steam else 0.6))
+	p.color_ramp = g
+	p.position = at
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return p
+
+func _make_birds() -> void:
+	if low_fx or theme_id == 3:
+		return
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.vertex_color_use_as_albedo = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var mesh := MeshKit.bird()
+	for i in 3:
+		var node := _mi(mesh, mat)
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_birds.append({"node": node, "r": radius() * 0.45 + i * 1.3, "h": 5.5 + i * 0.8, "w": (0.30 + i * 0.06) * (1.0 if i != 1 else -1.0), "ph": i * 2.1})
+
+func _sync_birds() -> void:
+	for bd in _birds:
+		var node: MeshInstance3D = bd.node
+		node.visible = idle                 # only on the home screen, never over a round
+		var a: float = bd.ph + t * bd.w
+		node.position = Vector3(cos(a) * bd.r, bd.h + sin(t * 0.9 + bd.ph) * 0.3, sin(a) * bd.r)
+		node.rotation.y = -a if bd.w > 0.0 else PI - a
+		node.scale = Vector3(1.1, 1.1 * sin(t * 7.0 + bd.ph * 3.0), 1.1)
 
 static var _btex: Texture2D
 static func _bubble_tex() -> Texture2D:
@@ -416,6 +523,8 @@ func _sync(dt: float) -> void:
 		_put(_water, i, p + Vector3(0, -0.02, 0), Vector3(1, wd * STEP_H * 1.25 + 0.05, 1) if wd > 0.03 else Vector3.ZERO)
 		_tiles.multimesh.set_instance_custom_data(i, Color(clampf(sim.burnt[i] / 8.0, 0, 1), 1.0 if sim.dry[i] > 0.0 else 0.0, clampf(sd, 0, 0.8), 0))
 	_sync_marks()
+	_sync_decor(dt)
+	_sync_birds()
 	_sync_props(dt)
 	for b in sim.buildings:
 		_sync_building(b, bviews[b.id], dt)

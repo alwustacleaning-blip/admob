@@ -147,7 +147,7 @@ static func building(type: String, variant: int, level: int) -> Dictionary:
 			k.side_window(0.492, 0.25, 0.0, 0.26, 0.26)
 			k.side_window(-0.492, 0.25, 0.0, 0.26, 0.26)
 			if tier >= 1: k.block(0.3, 0.2, 0, 0.2, Color("6fcf78"), Vector2(-0.55, 0.36), 0.05)
-			out = {"face": Vector3(0, 0.40 + up * 0.5, 0.435), "size": 0.74, "top": 1.25 + up}
+			out = {"face": Vector3(0, 0.40 + up * 0.5, 0.435), "size": 0.74, "top": 1.25 + up, "smoke": [Vector3(0.28, 1.30 + up, -0.12)]}
 		"tower":
 			var tc: Color = WALLS.tower[variant % 3]
 			var h := 1.75 + up * 2.2
@@ -181,7 +181,7 @@ static func building(type: String, variant: int, level: int) -> Dictionary:
 				k.cyl(10, 0.17, 0.21, 1.08 + up, 0.24, Color("f7f1e6"), at)
 				k.cyl(10, 0.215, 0.215, 1.30 + up, 0.05, Color("ff6f61"), at)
 			for s in [-1, 1]: k.side_window(s * 0.552, 0.2, 0, 0.3, 0.2, Color("7af0ff"))
-			out = {"face": Vector3(0, 0.35, 0.405), "size": 0.72, "top": 1.45 + up}
+			out = {"face": Vector3(0, 0.35, 0.405), "size": 0.72, "top": 1.45 + up, "steam": [Vector3(-0.29, 1.38 + up, -0.06), Vector3(0.29, 1.38 + up, -0.06)]}
 		"market":
 			k.block(1.1, 0.78, 0, 0.78 + up, Color("c9f0d8"))
 			for i in 6:
@@ -283,6 +283,95 @@ static func tree(style: int) -> ArrayMesh:
 			k.ball(Vector3(-0.2, 0.2, 0.05), Vector3(0.3, 0.2, 0.24), Color("fff6ff"), 8, 5)
 			k.ball(Vector3(0.12, 0.28, -0.05), Vector3(0.3, 0.26, 0.26), Color("fff6ff"), 8, 5)
 			k.ball(Vector3(0.36, 0.16, 0.08), Vector3(0.2, 0.15, 0.18), Color("fff6ff"), 8, 5)
+	return k.build()
+
+# ---- ground decorations: small and low, only for looks. Three kinds per city.
+static func decor(style: int, kind: int) -> ArrayMesh:
+	var k := MeshKit.new()
+	var r := RandomNumberGenerator.new()
+	r.seed = 7 + style * 13 + kind
+	match style * 3 + kind:
+		0: k.tuft(Color("5fc46e"), r)
+		1: k.flowers([Color("ff7fa8"), Color("ffd34d"), Color("fff8e8")], r)
+		2: k.bush(Color("4fbf6b"), Color("ff7fa8"))
+		3: k.tuft(Color("d9b35b"), r)
+		4: k.cactus(Color("5cb27a"))
+		5: k.pebbles(Color("d8925a"), r)
+		6: k.pebbles(Color("eef6ff"), r)
+		7: k.pine(Color("3f9d8a"))
+		8: k.tuft(Color("a8d8cf"), r)
+		9: k.crystal(Color("4df0ff"))
+		10: k.lamp_post(Color("ff5ad0"))
+		11: k.crystal(Color("ff5ad0"))
+		12: k.puff(Color("ffffff"))
+		13: k.flowers([Color("ffb8dc"), Color("b48cff"), Color("fff6ff")], r)
+		_: k.bush(Color("c9a8ff"), Color("fff6ff"))
+	return k.build()
+
+func tuft(col: Color, r: RandomNumberGenerator, blades := 5) -> void:
+	for i in blades:
+		var a := TAU * i / blades + r.randf() * 0.6
+		var at := Vector2(cos(a), sin(a)) * r.randf_range(0.02, 0.09)
+		cyl(4, 0.034, 0.0, 0, r.randf_range(0.15, 0.26), col.lerp(Color.WHITE, r.randf() * 0.18), at, r.randf() * PI)
+
+func flowers(cols: Array, r: RandomNumberGenerator) -> void:
+	for i in 3:
+		var a := TAU * i / 3.0 + r.randf() * 0.8
+		var at := Vector2(cos(a), sin(a)) * r.randf_range(0.05, 0.12)
+		var h := r.randf_range(0.12, 0.2)
+		cyl(4, 0.015, 0.012, 0, h, Color("4fae5a"), at)
+		ball(Vector3(at.x, h + 0.03, at.y), Vector3(0.065, 0.045, 0.065), cols[i % cols.size()], 6, 4)
+	tuft(Color("5fc46e"), r, 3)
+
+func pebbles(col: Color, r: RandomNumberGenerator) -> void:
+	for i in 3:
+		var at := Vector2(r.randf_range(-0.13, 0.13), r.randf_range(-0.1, 0.1))
+		var sz := r.randf_range(0.6, 1.0)
+		ball(Vector3(at.x, 0.03 * sz, at.y), Vector3(0.11, 0.07, 0.09) * sz, col.darkened(r.randf() * 0.14), 7, 4)
+
+func bush(col: Color, dot: Color) -> void:
+	ball(Vector3(0, 0.12, 0), Vector3(0.18, 0.15, 0.17), col, 8, 5)
+	ball(Vector3(0.14, 0.08, 0.07), Vector3(0.11, 0.09, 0.1), col.lightened(0.12), 7, 4)
+	ball(Vector3(-0.08, 0.24, 0.05), Vector3.ONE * 0.04, dot, 5, 3)
+	ball(Vector3(0.06, 0.2, -0.09), Vector3.ONE * 0.035, dot, 5, 3)
+
+func cactus(col: Color) -> void:
+	cyl(7, 0.065, 0.06, 0, 0.32, col)
+	dome(7, 0.06, 0.32, 0.05, col, Vector2.ZERO, 2)
+	cyl(6, 0.035, 0.032, 0.12, 0.13, col.lightened(0.08), Vector2(0.1, 0))
+	cyl(6, 0.03, 0.028, 0.16, 0.1, col.lightened(0.08), Vector2(-0.09, 0.02))
+	ball(Vector3(0, 0.38, 0), Vector3.ONE * 0.035, Color("ff7fa8"), 5, 3)
+
+func pine(col: Color) -> void:
+	cyl(4, 0.03, 0.03, 0, 0.07, Color("7a5a4a"))
+	cyl(7, 0.16, 0.02, 0.06, 0.2, col)
+	cyl(7, 0.11, 0.01, 0.18, 0.18, col.lerp(Color.WHITE, 0.45))
+
+func crystal(col: Color) -> void:
+	cyl(5, 0.055, 0.0, 0, 0.32, lamp(col))
+	cyl(5, 0.04, 0.0, 0, 0.2, lamp(col.lightened(0.3)), Vector2(0.08, 0.03), 0.5)
+	cyl(5, 0.032, 0.0, 0, 0.16, lamp(col), Vector2(-0.07, 0.05), 1.1)
+
+func lamp_post(col: Color) -> void:
+	cyl(5, 0.03, 0.03, 0, 0.04, Color("3e3a78"))
+	cyl(5, 0.02, 0.02, 0.04, 0.4, Color("56527a"))
+	ball(Vector3(0, 0.47, 0), Vector3.ONE * 0.065, lamp(col), 7, 4)
+
+func puff(col: Color) -> void:
+	ball(Vector3(0, 0.08, 0), Vector3(0.16, 0.1, 0.14), col, 8, 5)
+	ball(Vector3(0.13, 0.06, 0.05), Vector3(0.1, 0.07, 0.09), col, 7, 4)
+	ball(Vector3(-0.1, 0.05, -0.04), Vector3(0.08, 0.06, 0.08), col, 7, 4)
+
+static func bird() -> ArrayMesh:
+	## A small gull: a V with the wings up at the tips; scale.y flips them for a flap.
+	var k := MeshKit.new()
+	var dark := Color("f4f6ff")
+	for sd in [-1.0, 1.0]:
+		var a := Vector3(0, 0, 0.08)
+		var b := Vector3(sd * 0.38, 0.14, -0.04)
+		var d := Vector3(0, 0, -0.10)
+		k.tri(a, b, d, dark, dark, dark)
+		k.tri(a, d, b, dark, dark, dark)
 	return k.build()
 
 static func wall() -> ArrayMesh:

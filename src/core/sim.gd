@@ -713,12 +713,12 @@ func _sand_flow(d: float) -> void:
 				if wall[i] <= 0.0:
 					events.append(["wall_break", i])
 				break
-			sand[i] = minf(1.4, sand[i] + (0.011 + 0.010 * d) * force * DT * (1.8 if occ[i] >= 0 else 1.0))
+			sand[i] = minf(1.4, sand[i] + (0.003 + 0.016 * d) * force * DT * (1.8 if occ[i] >= 0 else 1.0))
 			force *= 0.86
 			i = nb[i][wind]
 	for b in buildings:
 		if b.alive and sand[b.cell] > 0.25:
-			hurt(b, sand[b.cell] * 5.5 * DT, "sand")
+			hurt(b, sand[b.cell] * 4.4 * DT, "sand")
 
 func _step_cats(h: Dictionary, d: float) -> void:
 	var want := 2 if d >= 1.3 and time > 25.0 else 1

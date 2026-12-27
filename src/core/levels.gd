@@ -23,9 +23,10 @@ static func campaign(n: int, perks := {}) -> Dictionary:
 	var d := clampf(0.22 + city * 0.13 + k * 0.075, 0.2, 1.6)
 	var hs := []
 	var plan: Array = PLAN[k]
+	# Two-disaster levels: both are milder, and the second joins only for the last 20 seconds.
 	for j in plan.size():
-		var dd := d if plan.size() == 1 else d * 0.5
-		hs.append([c.haz[plan[j]], 2.0 if j == 0 else 28.0, dd])
+		var dd := d if plan.size() == 1 else d * 0.42
+		hs.append([c.haz[plan[j]], 2.0 if j == 0 else 40.0, dd])
 	return {"mode": "campaign", "level": n, "city": city, "seed": 1000 + n * 37, "radius": 3 if city == 0 or k < 4 else 4,
 		"buildings": clampi(6 + city / 2 + k / 3, 6, 11), "hazards": hs, "mult": 1.0 + n * 0.02, "perks": perks}
 

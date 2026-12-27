@@ -28,7 +28,7 @@ def font(s):
 card = Image.new('RGB', (720, 1280), '#5b43c9'); d = ImageDraw.Draw(card)
 icon = Image.open(f'{ROOT}/store/graphics/icon_512.png').convert('RGB').resize((430, 430)); m = Image.new('L', (430, 430), 0)
 ImageDraw.Draw(m).rounded_rectangle([0, 0, 429, 429], 95, fill=255); card.paste(icon, (145, 250), m)
-d.text((360, 790), 'Hurryburg', font=font(120), fill='#ffc93c', anchor='mm', stroke_width=10, stroke_fill='#2b2850')
+d.text((360, 790), 'Panicopolis', font=font(120), fill='#ffc93c', anchor='mm', stroke_width=10, stroke_fill='#2b2850')
 for y, line in ((900, 'Every building has a face.'), (955, 'Save them all.')): d.text((360, y), line, font=font(42), fill='white', anchor='mm')
 card.save(f'{D}/end.png')
 inp = []; [inp.extend(['-framerate','30','-i',f'{D}/{i}_%04d.jpg']) for i in range(4)]

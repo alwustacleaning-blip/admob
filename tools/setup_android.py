@@ -59,7 +59,7 @@ def main():
         ('    implementation "androidx.fragment:fragment:$versions.fragmentVersion"\n',
          '''    implementation "androidx.fragment:fragment:$versions.fragmentVersion"
 
-    // Hurryburg: Google services
+    // Panicopolis: Google services
     implementation "com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.7.0"
     implementation "com.google.android.ump:user-messaging-platform:4.0.0"
     implementation platform("com.google.firebase:firebase-bom:35.3.0")
