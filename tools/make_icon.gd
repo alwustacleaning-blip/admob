@@ -130,8 +130,8 @@ func _go() -> void:
 	mono.save_png("res://assets/tex/icon_mono.png")
 	var sp := Image.create(640, 640, false, Image.FORMAT_RGBA8)
 	var f3: Image = fg.duplicate()
-	f3.resize(640, 640, Image.INTERPOLATE_LANCZOS)
-	sp.blend_rect(f3, Rect2i(0, 0, 640, 640), Vector2i.ZERO)
+	f3.resize(440, 440, Image.INTERPOLATE_LANCZOS)      # room around it: phones scale the splash to full width
+	sp.blend_rect(f3, Rect2i(0, 0, 440, 440), Vector2i(100, 100))
 	sp.save_png("res://assets/tex/splash.png")
 	# feature graphic 1024x500: no text except the name, nothing near the edges
 	var w := SubViewport.new()
