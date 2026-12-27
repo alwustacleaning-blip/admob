@@ -66,7 +66,7 @@ func _make_hud() -> void:
 	var top := Kit.row(20)
 	top.add_child(Kit.button("", "pause", Kit.VIOLET, back, 48, 112))
 	top.add_child(Kit.grow())
-	_timer = Kit.label("60", 150, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 34)
+	_timer = Kit.title("60", 150, Color.WHITE, Color("c4e2ff"), Color("1b1745"))
 	_timer.custom_minimum_size.x = 260
 	_timer.pivot_offset_ratio = Vector2(0.5, 0.5)
 	top.add_child(_timer)
@@ -85,7 +85,7 @@ func _make_hud() -> void:
 	_integ.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_integ.offset_top = 11
 	_integ.offset_bottom = -11
-	(_integ.get_theme_stylebox("background") as StyleBoxFlat).bg_color = Color(Kit.INK, 0.7)
+	_integ.add_theme_stylebox_override("background", Gloss.make(Color("2a2660"), Gloss.Kind.SLOT, 20, 0))
 	wrap.add_child(_integ)
 	for v in [Sim.FAIL_AT, Sim.STAR2, Sim.STAR3]:
 		var s := Kit.icon("star", 62)
@@ -102,7 +102,10 @@ func _make_hud() -> void:
 	_hud.add_child(_chip)
 	_hint_l = Kit.para("", 42, Color.WHITE)
 	_hint = PanelContainer.new()
-	_hint.add_theme_stylebox_override("panel", Kit.box(Color(Kit.INK, 0.88), 36, 0, Color.TRANSPARENT, 26))
+	var hs := Gloss.make(Color("2a2660", 0.95), Gloss.Kind.CHIP, 36, 6)
+	hs.set_content_margin_all(26)
+	hs.content_margin_bottom = 32
+	_hint.add_theme_stylebox_override("panel", hs)
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint.add_child(_hint_l)
 	_hint.modulate.a = 0.0
@@ -127,11 +130,15 @@ func _make_hud() -> void:
 	er.add_child(Kit.icon("energy", 62))
 	for i in 10:
 		var p := Panel.new()
-		p.custom_minimum_size = Vector2(60, 36)
+		p.custom_minimum_size = Vector2(60, 40)
 		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		p.add_theme_stylebox_override("panel", Kit.box(Color("66ecff"), 14))
+		var g := Gloss.make(Color("66ecff"), Gloss.Kind.BUTTON, 14, 5)
+		g.rim = 3.0
+		g.shadow = 0.0
+		g.tint(Color("66ecff"))
+		p.add_theme_stylebox_override("panel", g)
 		er.add_child(p)
 		_pips.append(p)
 	_hud.add_child(er)
@@ -166,7 +173,7 @@ func _add_tool(id: String, ic: String, text: String, cost: float) -> void:
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var v := Kit.col(-6)
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	v.offset_bottom = -12
+	v.offset_bottom = -Kit.LIP
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(Kit.icon(ic, 100))
 	var l := Kit.label(text, 38)
@@ -193,8 +200,7 @@ func _pick_tool(id: String, by_player := true) -> void:
 	for k in _tool_btn:
 		var on: bool = k == id
 		var b: Button = _tool_btn[k][0]
-		for st in ["normal", "hover"]:
-			b.add_theme_stylebox_override(st, Kit.box(Kit.SUN if on else Kit.PAPER, 44, 12, Color("e09a1f") if on else Color("d8cfe0"), 18))
+		Kit.restyle(b, Kit.SUN if on else Kit.PAPER, on)
 	if by_player and id == "wall": hint(tr("TIP_WALL"), 2.0)
 
 func _refresh_boosts() -> void:
@@ -251,14 +257,14 @@ func _card(todo: Array[String]) -> void:
 	var v := main.open_sheet(tr("HZ_" + k), "", false)
 	v.add_child(Kit.icon(k, 260))
 	v.add_child(Kit.para(tr("HOW_" + k), 46, Kit.INK))
-	v.add_child(Kit.button(tr("GOT_IT"), "", Kit.CORAL, func():
+	v.add_child(Kit.button(tr("GOT_IT"), "", Kit.GO, func():
 		main.close_sheet()
 		if todo.is_empty(): _count_in(true)
 		else: _card(todo), 56, 140))
 
 func _count_in(first := false) -> void:
 	paused = true
-	var l := Kit.label(tr("READY"), 130, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 34)
+	var l := Kit.title(tr("READY"), 130)
 	main.root.add_child(l)
 	l.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	l.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -267,7 +273,8 @@ func _count_in(first := false) -> void:
 	await get_tree().create_timer(0.7).timeout
 	if not is_instance_valid(l): return
 	l.text = tr("GO")
-	l.add_theme_color_override("font_color", Kit.SUN)
+	(l.material as ShaderMaterial).set_shader_parameter("top", Color("eaffa0"))
+	(l.material as ShaderMaterial).set_shader_parameter("bottom", Color("5fd84a"))
 	Kit.pop(l)
 	Snd.play("level")
 	paused = false
@@ -334,12 +341,16 @@ func _update_hud(dt: float) -> void:
 			if left == 10: hint(tr("LAST10"), 1.6)
 	var v := sim.integrity()
 	_integ.value = lerpf(_integ.value, v, minf(1.0, dt * 8.0))
-	(_integ.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = Color("ff5d6c").lerp(Color("3fd9a4"), smoothstep(0.36, 0.7, v))
+	var ic := Color("ff5d6c").lerp(Color("3fd9a4"), snappedf(smoothstep(0.36, 0.7, v), 0.05))
+	var fill := _integ.get_theme_stylebox("fill") as Gloss
+	if not fill.base.is_equal_approx(ic): fill.tint(ic)
 	for i in 3:
 		_marks[i].texture = CityView.icon("star" if v >= [Sim.FAIL_AT, Sim.STAR2, Sim.STAR3][i] else "star_off")
 	for i in 10:
 		var f := clampf(sim.energy - i, 0.0, 1.0)
-		(_pips[i].get_theme_stylebox("panel") as StyleBoxFlat).bg_color = Color(Kit.INK, 0.6).lerp(Color("66ecff"), f if f >= 1.0 else f * 0.55)
+		var pc := Color("3a3577").lerp(Color("66ecff"), 1.0 if f >= 1.0 else snappedf(f * 0.55, 0.05))
+		var pg := _pips[i].get_theme_stylebox("panel") as Gloss
+		if not pg.base.is_equal_approx(pc): pg.tint(pc)
 	Snd.tension = clampf((sim.time - 25.0) / 25.0, 0.0, 1.0) if not sim.over else 0.0
 	if sim.main_hazard() != _haz and not sim.over:
 		_build_tools()
@@ -419,7 +430,7 @@ func back() -> void:
 	if ended or (paused and main.sheet): return
 	paused = true
 	var v := main.open_sheet(tr("PAUSED"), "", false)
-	v.add_child(Kit.button(tr("RESUME"), "play", Kit.CORAL, func():
+	v.add_child(Kit.button(tr("RESUME"), "play", Kit.GO, func():
 		main.close_sheet()
 		_count_in(), 56, 140))
 	v.add_child(Kit.button(tr("RETRY"), "clock", Kit.VIOLET, func():
@@ -534,24 +545,35 @@ func _result(won: bool) -> void:
 func _show_result(won: bool, stars: int, score: int, pct: int, gain: int, new_best: bool) -> void:
 	Snd.play("win" if won else "lose")
 	var shade := ColorRect.new()
-	shade.color = Color(Kit.INK, 0.35)
+	shade.color = Color(Kit.INK, 0.42)
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	main.root.add_child(shade)
+	var rays: Fx.Rays = null
+	if won and stars > 0:
+		rays = Fx.Rays.new()
+		rays.radius = 820.0
+		main.root.add_child(rays)
+		rays.modulate.a = 0.0
+		rays.create_tween().tween_property(rays, "modulate:a", 1.0, 0.6)
 	var v := Kit.col(24)
 	main.root.add_child(v)
 	Kit.safe(v)
-	var tl := Kit.label(tr("WIN") if won else tr("LOSE"), 104, Kit.SUN if won else Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 34)
+	var tl := Kit.title(tr("WIN"), 112) if won else Kit.title(tr("LOSE"), 104, Color.WHITE, Color("c9d4ff"), Color("1b1745"))
+	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(tl)
 	Kit.pop(tl)
 	var sr := Kit.row(10)
-	sr.custom_minimum_size.y = 220
+	sr.custom_minimum_size.y = 230
+	if rays: rays.follow = sr
 	for i in 3:
-		var s := Kit.icon("star" if i < stars else "star_off", 210 if i == 1 else 168)
+		var s := Kit.icon("star" if i < stars else "star_off", 220 if i == 1 else 176)
 		sr.add_child(s)
 		if i < stars:
 			Kit.pop(s, 0.35 + i * 0.28)
-			get_tree().create_timer(0.4 + i * 0.28).timeout.connect(func(): Snd.play("star", 1.0 + i * 0.12))
+			get_tree().create_timer(0.45 + i * 0.28).timeout.connect(func():
+				Snd.play("star", 1.0 + i * 0.12)
+				if is_instance_valid(s): Fx.sparkle(main.root, s.get_global_rect().get_center(), 16))
 	v.add_child(sr)
 	v.add_child(Kit.grow())
 	var c := Kit.col(18)
@@ -559,12 +581,15 @@ func _show_result(won: bool, stars: int, score: int, pct: int, gain: int, new_be
 	var r := Kit.row(60)
 	var sv := Kit.col(-8)
 	sv.add_child(Kit.label(tr("NEW_BEST") if new_best else tr("SCORE"), 40, Kit.CORAL if new_best else Kit.DIM))
-	sv.add_child(Kit.label(Kit.comma(score), 84))
+	var scl := Kit.label("0", 84)
+	sv.add_child(scl)
+	Fx.count(scl, score, 1.1)
 	r.add_child(sv)
 	var cr := Kit.row(12)
 	cr.add_child(Kit.icon("coin", 84))
-	var gl := Kit.label(Kit.plus(gain), 72)
+	var gl := Kit.label(Kit.plus(0), 72, Color("e08a00"))
 	cr.add_child(gl)
+	Fx.count(gl, gain, 1.0, true)
 	r.add_child(cr)
 	c.add_child(r)
 	if cfg.mode == "friend":
@@ -586,12 +611,13 @@ func _show_result(won: bool, stars: int, score: int, pct: int, gain: int, new_be
 			elif not ok: main.toast(tr("AD_NONE")))
 	if ad: held.append(ad)
 	if ad and int(Save.d.bucket) == 0: c.add_child(ad)
-	v.add_child(Kit.panel(c))
+	v.add_child(Kit.frame(c, Kit.FRAME if won else Color("8a7fd6")))
 	var nxt := Kit.row(20)
 	if won and cfg.mode == "campaign" and Save.level_open(int(cfg.level) + 1):
-		var b := Kit.button(tr("NEXT"), "play", Kit.CORAL, func(): main.play(Levels.campaign(int(cfg.level) + 1, Save.perks())), 60, 160)
+		var b := Kit.button(tr("NEXT"), "play", Kit.GO, func(): main.play(Levels.campaign(int(cfg.level) + 1, Save.perks())), 60, 160)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		nxt.add_child(b)
+		Fx.shine(b, 2.6, 1.4)
 	else:
 		var b := Kit.button(tr("RETRY"), "clock", Kit.CORAL, func(): main.play(cfg) if cfg.mode != "campaign" else main.play(Levels.campaign(int(cfg.level), Save.perks())), 56, 160)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -608,6 +634,8 @@ func _show_result(won: bool, stars: int, score: int, pct: int, gain: int, new_be
 		cl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		low.add_child(cl)
 	v.add_child(low)
+	if won:
+		get_tree().create_timer(0.3).timeout.connect(func(): if is_inside_tree(): Fx.confetti(main.root))
 
 func _share_text(pct: int, score: int) -> String:
 	var s := tr("SHARE_TEXT") % [pct, score]

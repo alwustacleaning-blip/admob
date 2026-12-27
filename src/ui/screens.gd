@@ -3,19 +3,16 @@ class_name Screens extends RefCounted
 
 static func _page(m: Main, title: String, dark := true) -> VBoxContainer:
 	if dark:
-		var shade := ColorRect.new()
-		shade.color = Color(Kit.INK, 0.72)
-		shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-		m.root.add_child(shade)
+		m.root.add_child(Fx.backdrop(Color("4b3fc0", 0.86), Color("1b1645", 0.95)))
 	var v := Kit.col(28)
 	m.root.add_child(v)
 	Kit.safe(v)
 	var top := Kit.row(24)
 	var bk := Kit.button("", "back", Kit.VIOLET, m.home, 48, 112)
 	if bk.is_layout_rtl() or TranslationServer.get_locale().begins_with("ar"):
-		(bk.get_child(0).get_child(0) as TextureRect).flip_h = true
+		Kit.flip_icon(bk)
 	top.add_child(bk)
-	var l := Kit.label(title, 64, Color.WHITE)
+	var l := Kit.title(title, 64, Color.WHITE, Color("dcd5ff"), Color("1b1645"))
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(l)
 	top.add_child(Kit.coin_chip(Save.coins()))
@@ -47,25 +44,33 @@ static func home(m: Main) -> void:
 	top.add_child(Kit.button("", "gear", Kit.VIOLET, m.open.bind("settings"), 48, 108))
 	v.add_child(top)
 	v.add_child(Kit.gap(8))
-	var name_ := Kit.label(TranslationServer.translate("APP"), 112, Kit.SUN, HORIZONTAL_ALIGNMENT_CENTER, 34)
+	var rays := Fx.Rays.new()
+	rays.radius = 620.0
+	rays.col = Color(1, 0.97, 0.8, 0.22)
+	rays.glow = 0.4
+	m.root.add_child(rays)
+	m.root.move_child(rays, 0)
+	var name_ := Kit.title(TranslationServer.translate("APP"), 124)
 	name_.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	name_.add_theme_constant_override("line_spacing", -34)
-	name_.add_theme_constant_override("shadow_offset_y", 10)
-	name_.add_theme_constant_override("shadow_outline_size", 34)
-	name_.add_theme_color_override("font_shadow_color", Color(Kit.INK, 0.5))
+	rays.follow = name_
 	v.add_child(name_)
+	Kit.pop(name_, 0.05)
 	v.add_child(Kit.grow())
 	if int(Save.d.gift) != Save.today():
 		var g := Kit.row()
-		var gb := Kit.button(m.tr("GIFT"), "gift", Color("ff8fb5"), m.open.bind("gift"), 44, 112)
+		var gb := Kit.button(m.tr("GIFT"), "gift", Color("ff7fae"), m.open.bind("gift"), 44, 112)
 		g.add_child(gb)
 		v.add_child(g)
 		Kit.pop(gb, 0.3)
+		Fx.wiggle(gb.find_child("icon", true, false))
 	var n := Save.next_level()
-	var play := Kit.button("%s\n%s" % [m.tr("PLAY"), m.tr("LEVEL") % (n + 1)], "play", Kit.CORAL, func(): m.play(Levels.campaign(n, Save.perks())), 58, 214)
+	var play := Kit.button("%s\n%s" % [m.tr("PLAY"), m.tr("LEVEL") % (n + 1)], "play", Kit.GO, func(): m.play(Levels.campaign(n, Save.perks())), 60, 214)
 	var pl := play.find_child("text", true, false) as Label
 	pl.add_theme_constant_override("line_spacing", -16)
 	v.add_child(play)
+	Fx.shine(play, 3.0, 1.0)
+	Fx.pulse(play.find_child("icon", true, false), 0.1)
 	var grid := GridContainer.new()
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 20)
@@ -80,11 +85,12 @@ static func _tile_button(text: String, ic: String, c: Color, on: Callable) -> Bu
 	for k in b.get_children(): k.queue_free()
 	var v := Kit.col(0)
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	v.offset_bottom = -12
+	v.offset_bottom = -Kit.LIP
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	var fg := Kit.INK if c.get_luminance() > 0.62 else Color.WHITE
-	v.add_child(Kit.icon(ic, 80, fg if ["globe", "up", "friends"].has(ic) else Color.WHITE))
-	var l := Kit.label(text, 38, fg)
+	var edge := Gloss.shade(c, 0.34, 1.1)
+	var ico := Kit.icon(ic, 84, Color.WHITE)
+	v.add_child(Kit.shadowed(ico, edge) if ["globe", "up", "friends"].has(ic) else ico)
+	var l := Kit.ink(Kit.label(text, 38, Color.WHITE), edge, 38)
 	l.clip_text = true
 	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(l)
@@ -102,8 +108,7 @@ static func map(m: Main, city := -1) -> void:
 		var b := Kit.button("" if not Save.city_open(i) else str(i + 1), "" if Save.city_open(i) else "lock", col, func(): m.clear(); map(m, i), 48, 118)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if i == c:
-			(b.get_theme_stylebox("normal") as StyleBoxFlat).border_color = Color.WHITE
-			(b.get_theme_stylebox("normal") as StyleBoxFlat).set_border_width_all(8)
+			Kit.restyle(b, col, true)
 		nav.add_child(b)
 	v.add_child(nav)
 	var hz := Kit.row(24)
@@ -135,19 +140,24 @@ static func map(m: Main, city := -1) -> void:
 		var b := Kit.button("", "", accent if ok else Color("8b88ad"), func(): m.play(Levels.campaign(n, Save.perks())), 48, 216)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.disabled = not ok
+		var face := accent if ok else Color("8b88ad")
+		if ok and n == Save.next_level():
+			face = Kit.GO
+			Kit.restyle(b, face, true)
+			Fx.shine(b, 2.8, 0.6)
 		var bx := Kit.col(2)
 		bx.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		bx.offset_bottom = -12
+		bx.offset_bottom = -Kit.LIP
 		bx.alignment = BoxContainer.ALIGNMENT_CENTER
 		var r := Kit.row(12)
-		r.add_child(Kit.label(str(n + 1), 72, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 14))
+		r.add_child(Kit.ink(Kit.label(str(n + 1), 76, Color.WHITE), Gloss.shade(face, 0.34, 1.1), 60))
 		if ok:
 			for h in Levels.campaign(n).hazards: r.add_child(Kit.icon(h[0], 76))
 		else:
 			r.add_child(Kit.icon("lock", 60))
 		bx.add_child(r)
 		var st := Kit.row(4)
-		for s in 3: st.add_child(Kit.icon("star" if Save.stars_of(n) > s else "star_off", 54))
+		for s in 3: st.add_child(Kit.icon("star" if Save.stars_of(n) > s else "star_off", 62 if s == 1 else 54))
 		bx.add_child(st)
 		b.add_child(bx)
 		grid.add_child(b)
@@ -336,8 +346,12 @@ static func bar(v: float, c: Color, h := 22.0) -> ProgressBar:
 	b.step = 0.001
 	b.value = v
 	b.custom_minimum_size.y = h
-	b.add_theme_stylebox_override("background", Kit.box(Color("dedbe9"), int(h / 2), 0, Color.TRANSPARENT, 0))
-	b.add_theme_stylebox_override("fill", Kit.box(c, int(h / 2), 0, Color.TRANSPARENT, 0))
+	b.add_theme_stylebox_override("background", Gloss.make(Color("dedbe9"), Gloss.Kind.SLOT, h / 2.0, 0))
+	var f := Gloss.make(c, Gloss.Kind.BUTTON, h / 2.0, minf(5.0, h * 0.18))
+	f.rim = 3.0
+	f.shadow = 0.0
+	f.tint(c)
+	b.add_theme_stylebox_override("fill", f)
 	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return b
 

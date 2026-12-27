@@ -105,7 +105,10 @@ func toast(text: String, ic := "") -> void:
 	if ic != "": r.add_child(Kit.icon(ic, 72))
 	r.add_child(Kit.label(text, 42, Color.WHITE))
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", Kit.box(Color(Kit.INK, 0.94), 44, 0, Color.TRANSPARENT, 26))
+	var g := Gloss.make(Color("2a2660", 0.96), Gloss.Kind.CHIP, 44, 6)
+	g.set_content_margin_all(26)
+	g.content_margin_bottom = 32
+	p.add_theme_stylebox_override("panel", g)
 	p.add_child(r)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.z_index = 50
@@ -135,21 +138,24 @@ func open_sheet(title: String, ic := "", closable := true) -> VBoxContainer:
 	sheet.add_child(shade)
 	root.add_child(sheet)
 	var v := Kit.col(28)
-	var p := Kit.panel(v)
+	v.add_child(Kit.gap(30))
+	var p := Kit.frame(v)
 	p.custom_minimum_size.x = 920
 	var cc := CenterContainer.new()
 	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
 	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sheet.add_child(cc)
-	cc.add_child(p)
-	var h := Kit.row(20)
-	if ic != "": h.add_child(Kit.icon(ic, 84))
-	h.add_child(Kit.label(title, 60))
-	v.add_child(h)
+	var stack := Kit.col(-58)
+	var rib := Kit.ribbon(title, Kit.RIBBON, ic, 56)
+	rib.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	rib.z_index = 1
+	stack.add_child(rib)
+	stack.add_child(p)
+	cc.add_child(stack)
 	if closable:
 		shade.mouse_filter = Control.MOUSE_FILTER_STOP
 		shade.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: close_sheet())
-	Kit.pop(p)
+	Kit.pop(stack)
 	return v
 
 func close_sheet() -> void:
