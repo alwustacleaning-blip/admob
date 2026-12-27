@@ -5,7 +5,7 @@ L={
 'en-US':("Panicopolis: Save the City","Save a tiny city from floods, meteors and one giant cat. 60 seconds a round.",
 """A disaster is coming. You have 60 seconds.
 
-Your city stands on the face of a clock, and every building has a face of its own. Drag homes to high ground, raise walls against the sea, blast meteors, rewire the power grid and distract a giant cat with a ball of yarn.
+Your modern city stands on the face of a clock: glass towers, family homes, a hospital and a power plant. Drag homes to high ground, raise walls against the sea, blast meteors, rewire the power grid and distract a giant cat with a ball of yarn.
 
 TEN DISASTERS
 Fire, flood, meteors, sandstorm, shortage, earthquake, storm, blackout, gravity glitch and a cat the size of a tower. Each one is played in its own way.
@@ -31,7 +31,7 @@ How much of the city can you save?"""),
 'ar':("Panicopolis: مدينة الـ60 ثانية","أنقذ مدينة صغيرة من الفيضانات والنيازك وقط عملاق. كل جولة 60 ثانية.",
 """الكارثة قادمة، ولديك 60 ثانية.
 
-مدينتك تقف على وجه ساعة، ولكل مبنى وجه خاص به. اسحب المنازل إلى الأرض المرتفعة، وابنِ الجدران في وجه البحر، وفجّر النيازك، وأعد توصيل الكهرباء، وألهِ قطاً عملاقاً بكرة صوف.
+مدينتك العصرية تقف على وجه ساعة: أبراج زجاجية وبيوت ومستشفى ومحطة كهرباء. اسحب المنازل إلى الأرض المرتفعة، وابنِ الجدران في وجه البحر، وفجّر النيازك، وأعد توصيل الكهرباء، وألهِ قطاً عملاقاً بكرة صوف.
 
 عشر كوارث
 حريق وفيضان ونيازك وعاصفة رملية ونقص موارد وزلزال وعاصفة وانقطاع كهرباء وخلل في الجاذبية وقط بحجم برج. لكل كارثة طريقة لعب خاصة.
@@ -57,7 +57,7 @@ How much of the city can you save?"""),
 'es-419':("Panicopolis: Salva la ciudad","Salva una ciudad de inundaciones, meteoritos y un gato gigante en 60 segundos.",
 """Se acerca un desastre. Tienes 60 segundos.
 
-Tu ciudad está sobre la esfera de un reloj y cada edificio tiene su propia cara. Lleva las casas a zonas altas, levanta muros contra el mar, destruye meteoritos, reconecta la electricidad y distrae a un gato gigante con un ovillo.
+Tu ciudad moderna está sobre la esfera de un reloj: torres de cristal, casas, un hospital y una central eléctrica. Lleva las casas a zonas altas, levanta muros contra el mar, destruye meteoritos, reconecta la electricidad y distrae a un gato gigante con un ovillo.
 
 DIEZ DESASTRES
 Incendio, inundación, meteoritos, tormenta de arena, escasez, terremoto, tormenta, apagón, fallo de gravedad y un gato del tamaño de una torre. Cada uno se juega de forma distinta.
@@ -83,7 +83,7 @@ JUEGO LIMPIO
 'hi-IN':("Panicopolis: शहर बचाओ","बाढ़, उल्का और विशाल बिल्ली से छोटे शहर को बचाएँ। हर राउंड 60 सेकंड।",
 """आपदा आ रही है। आपके पास 60 सेकंड हैं।
 
-आपका शहर एक घड़ी पर बसा है और हर इमारत का अपना चेहरा है। घरों को ऊँची ज़मीन पर खींचें, समुद्र के सामने दीवार बनाएँ, उल्का उड़ाएँ, बिजली दोबारा जोड़ें और विशाल बिल्ली को ऊन के गोले से बहलाएँ।
+आपका आधुनिक शहर एक घड़ी पर बसा है: काँच के टावर, घर, अस्पताल और बिजलीघर। घरों को ऊँची ज़मीन पर खींचें, समुद्र के सामने दीवार बनाएँ, उल्का उड़ाएँ, बिजली दोबारा जोड़ें और विशाल बिल्ली को ऊन के गोले से बहलाएँ।
 
 दस आपदाएँ
 आग, बाढ़, उल्कापिंड, रेत का तूफ़ान, संसाधनों की कमी, भूकंप, तूफ़ान, बिजली गुल, गुरुत्वाकर्षण गड़बड़ी और टावर जितनी बड़ी बिल्ली। हर आपदा खेलने का तरीका अलग है।
@@ -109,7 +109,7 @@ JUEGO LIMPIO
 'pt-BR':("Panicopolis: Salve a cidade","Salve uma cidade de enchentes, meteoros e um gato gigante em 60 segundos.",
 """Um desastre está chegando. Você tem 60 segundos.
 
-Sua cidade fica no mostrador de um relógio e cada prédio tem seu próprio rosto. Arraste as casas para o alto, erga muros contra o mar, destrua meteoros, religue a energia e distraia um gato gigante com um novelo.
+Sua cidade moderna fica no mostrador de um relógio: torres de vidro, casas, um hospital e uma usina. Arraste as casas para o alto, erga muros contra o mar, destrua meteoros, religue a energia e distraia um gato gigante com um novelo.
 
 DEZ DESASTRES
 Incêndio, enchente, meteoros, tempestade de areia, escassez, terremoto, tempestade, apagão, falha na gravidade e um gato do tamanho de uma torre. Cada um se joga de um jeito.
@@ -135,7 +135,7 @@ Quanto da cidade você consegue salvar?"""),
 'fr-FR':("Panicopolis : sauve la ville","Sauve une ville des inondations, des météores et d’un chat géant en 60 s.",
 """Une catastrophe arrive. Tu as 60 secondes.
 
-Ta ville repose sur le cadran d’une montre et chaque bâtiment a son visage. Glisse les maisons en hauteur, dresse des murs contre la mer, détruis les météores, rebranche le courant et occupe un chat géant avec une pelote de laine.
+Ta ville moderne repose sur le cadran d’une montre : tours de verre, maisons, un hôpital et une centrale. Glisse les maisons en hauteur, dresse des murs contre la mer, détruis les météores, rebranche le courant et occupe un chat géant avec une pelote de laine.
 
 DIX CATASTROPHES
 Incendie, inondation, météores, tempête de sable, pénurie, séisme, orage, panne de courant, bug de gravité et un chat grand comme une tour. Chacune se joue à sa manière.

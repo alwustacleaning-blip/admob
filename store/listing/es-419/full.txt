@@ -1,6 +1,6 @@
 Se acerca un desastre. Tienes 60 segundos.
 
-Tu ciudad está sobre la esfera de un reloj y cada edificio tiene su propia cara. Lleva las casas a zonas altas, levanta muros contra el mar, destruye meteoritos, reconecta la electricidad y distrae a un gato gigante con un ovillo.
+Tu ciudad moderna está sobre la esfera de un reloj: torres de cristal, casas, un hospital y una central eléctrica. Lleva las casas a zonas altas, levanta muros contra el mar, destruye meteoritos, reconecta la electricidad y distrae a un gato gigante con un ovillo.
 
 DIEZ DESASTRES
 Incendio, inundación, meteoritos, tormenta de arena, escasez, terremoto, tormenta, apagón, fallo de gravedad y un gato del tamaño de una torre. Cada uno se juega de forma distinta.

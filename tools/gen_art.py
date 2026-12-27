@@ -70,25 +70,3 @@ import re
 for k, v in icons.items():
     # SVG importers want alpha as a separate attribute
     svg(k, re.sub(r'(fill|stroke)="(#[0-9a-f]{6})([0-9a-f]{2})"', lambda m: f'{m[1]}="{m[2]}" {m[1]}-opacity="{int(m[3],16)/255:.2f}"', v))
-
-# Face atlas: happy, worried, scared, hurt, blink (5 cells)
-S = 256; SS = 3
-im = Image.new('RGBA', (S*5*SS, S*SS), (40, 32, 62, 0)); d = ImageDraw.Draw(im); INK = (40, 32, 62, 255)
-def el(c, x, y, rx, ry, f): d.ellipse([((c*S)+x-rx)*SS, (y-ry)*SS, ((c*S)+x+rx)*SS, (y+ry)*SS], fill=f)
-def arc(c, x, y, rx, ry, a, b, w, f=INK): d.arc([((c*S)+x-rx)*SS, (y-ry)*SS, ((c*S)+x+rx)*SS, (y+ry)*SS], a, b, fill=f, width=w*SS)
-WH = (255, 255, 255, 255)
-for c in range(5):
-    for sx in (-1, 1):
-        ex = 128 + sx*52
-        if c == 0: el(c, ex, 100, 25, 33, INK); el(c, ex+8, 88, 9, 11, WH); el(c, ex-6, 112, 5, 6, WH)
-        if c == 1: el(c, ex, 104, 31, 34, WH); el(c, ex, 104, 28, 31, INK); el(c, ex+9, 92, 11, 12, WH); arc(c, ex, 72, 26, 16, 200 if sx<0 else 230, 310 if sx<0 else 340, 8)
-        if c == 2: el(c, ex, 100, 40, 44, INK); el(c, ex, 100, 34, 38, WH); el(c, ex, 104, 13, 15, INK); el(c, ex+4, 98, 5, 6, WH)
-        if c == 3:
-            for a in (-1, 1): d.line([((c*S)+ex-22)*SS, (100-20*a)*SS, ((c*S)+ex+22)*SS, (100+20*a)*SS], fill=INK, width=12*SS)
-        if c == 4: arc(c, ex, 98, 25, 18, 20, 160, 10)
-        el(c, 128+sx*92, 148, 19, 12, (255, 120, 130, 150 if c in (0, 4) else 70))
-    if c in (0, 4): d.pieslice([((c*S)+98)*SS, 116*SS, ((c*S)+158)*SS, 186*SS], 0, 180, fill=INK); el(c, 128, 174, 15, 9, (255, 110, 125, 255))
-    if c == 1: arc(c, 128, 180, 26, 20, 200, 340, 9)
-    if c == 2: el(c, 128, 180, 27, 32, INK); el(c, 128, 196, 16, 13, (255, 110, 125, 255))
-    if c == 3: d.line([((c*S)+x)*SS if i % 2 == 0 else x*SS for i, x in enumerate([96, 176, 112, 164, 128, 176, 144, 164, 160, 176])], fill=INK, width=9*SS, joint='curve')
-im.resize((S*5, S), Image.LANCZOS).save(f'{ROOT}/tex/faces.png')

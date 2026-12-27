@@ -36,22 +36,29 @@ func put(vp: Node, mesh: Mesh, pos: Vector3, rot := Vector3.ZERO, s := 1.0, glow
 	vp.add_child(m)
 	return m
 
-func building(vp: Node, type: String, variant: int, pos: Vector3, face: int, s := 1.0, rot := Vector3.ZERO) -> void:
-	var d := MeshKit.building(type, variant, 1)
+func building(vp: Node, type: String, variant: int, pos: Vector3, s := 1.0, rot := Vector3.ZERO, level := 1, alarm := 0.0) -> void:
+	## A modern building as the game draws it; with alarm, red windows and a glowing roof beacon.
+	var d := MeshKit.building(type, variant, level, 0)
 	var b := put(vp, d.mesh, pos, rot, s)
-	var f := MeshInstance3D.new()
+	var mat := b.material_override as ShaderMaterial
+	mat.set_shader_parameter("matte", 1.0)
+	mat.set_shader_parameter("sky", Color("c4dcff"))
+	mat.set_shader_parameter("alarm", alarm)
+	if alarm <= 0.0: return
+	var g := MeshInstance3D.new()
 	var q := QuadMesh.new()
-	q.size = Vector2(d.size, d.size) * 1.08
-	f.mesh = q
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = load("res://assets/tex/faces.png")
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.uv1_scale = Vector3(0.2, 1, 1)
-	m.uv1_offset = Vector3(face * 0.2, 0, 0)
-	f.material_override = m
-	f.position = d.face + Vector3(0, 0, 0.02)
-	b.add_child(f)
+	q.size = Vector2(0.9, 0.9)
+	g.mesh = q
+	var gm := StandardMaterial3D.new()
+	gm.albedo_texture = CityView.glow_tex()
+	gm.albedo_color = Color(1.0, 0.16, 0.1, 0.9)
+	gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	gm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	g.material_override = gm
+	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	g.position = Vector3(0, d.top - 0.02, 0)
+	b.add_child(g)
 
 func dial(vp: Node, z: float, r := 2.0) -> void:
 	# an upright clock face behind the hero; ten seconds are already gone
@@ -68,7 +75,7 @@ func dial(vp: Node, z: float, r := 2.0) -> void:
 
 func hero(vp: Node) -> void:
 	dial(vp, -1.6)
-	building(vp, "home", 0, Vector3(0, -1.12, 0), 2, 2.05)
+	building(vp, "home", 0, Vector3(0, -1.12, 0), 2.05, Vector3(0, -0.32, 0), 4, 0.6)
 	put(vp, MeshKit.meteor(), Vector3(1.55, 1.55, 0.6), Vector3(0.4, 0.5, 0), 1.25, 1.6)
 	var fm := ShaderMaterial.new()
 	fm.shader = load("res://assets/shaders/flame.gdshader")

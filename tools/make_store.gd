@@ -2,12 +2,12 @@ extends SceneTree
 ## Store screenshots from real rounds, captioned in one language.
 ## tests/gd.sh tools/make_store.gd --fresh <lang>
 const CAP := {
-	"en": ["Save the city in 60 seconds!", "Drag buildings to high ground", "Yes, a giant cat", "Rewire the whole city", "Every building has a face", "Beat your friends’ score"],
-	"ar": ["أنقذ المدينة في 60 ثانية!", "اسحب المباني إلى الأرض المرتفعة", "نعم، قط عملاق", "أعد توصيل كهرباء المدينة", "لكل مبنى وجه وشخصية", "تجاوز نتيجة أصدقائك"],
-	"es": ["¡Salva la ciudad en 60 segundos!", "Lleva los edificios a lo alto", "Sí, un gato gigante", "Devuelve la luz a la ciudad", "Cada edificio tiene cara", "Supera a tus amigos"],
-	"hi": ["60 सेकंड में शहर बचाओ!", "इमारतों को ऊँचाई पर खींचें", "जी हाँ, एक विशाल बिल्ली", "पूरे शहर की बिजली जोड़ें", "हर इमारत का एक चेहरा", "दोस्तों का स्कोर तोड़ें"],
-	"pt": ["Salve a cidade em 60 segundos!", "Arraste os prédios para o alto", "Sim, um gato gigante", "Religue a cidade inteira", "Cada prédio tem um rosto", "Supere seus amigos"],
-	"fr": ["Sauve la ville en 60 secondes !", "Mets les bâtiments à l’abri", "Oui, un chat géant", "Rebranche toute la ville", "Chaque bâtiment a un visage", "Bats le score de tes amis"]}
+	"en": ["Save the city in 60 seconds!", "Drag buildings to high ground", "Yes, a giant cat", "Rewire the whole city", "Upgrade your modern city", "Beat your friends’ score"],
+	"ar": ["أنقذ المدينة في 60 ثانية!", "اسحب المباني إلى الأرض المرتفعة", "نعم، قط عملاق", "أعد توصيل كهرباء المدينة", "طوّر مدينتك العصرية", "تجاوز نتيجة أصدقائك"],
+	"es": ["¡Salva la ciudad en 60 segundos!", "Lleva los edificios a lo alto", "Sí, un gato gigante", "Devuelve la luz a la ciudad", "Mejora tu ciudad moderna", "Supera a tus amigos"],
+	"hi": ["60 सेकंड में शहर बचाओ!", "इमारतों को ऊँचाई पर खींचें", "जी हाँ, एक विशाल बिल्ली", "पूरे शहर की बिजली जोड़ें", "अपना आधुनिक शहर अपग्रेड करें", "दोस्तों का स्कोर तोड़ें"],
+	"pt": ["Salve a cidade em 60 segundos!", "Arraste os prédios para o alto", "Sim, um gato gigante", "Religue a cidade inteira", "Melhore sua cidade moderna", "Supere seus amigos"],
+	"fr": ["Sauve la ville en 60 secondes !", "Mets les bâtiments à l’abri", "Oui, un chat géant", "Rebranche toute la ville", "Améliore ta ville moderne", "Bats le score de tes amis"]}
 const BG := ["ff6b6b", "3fa0ff", "7c5cff", "2b2850", "22b8a6", "ff9d3d"]
 var main: Node
 var S: Node

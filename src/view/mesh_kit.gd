@@ -118,108 +118,371 @@ func build() -> ArrayMesh:
 	return m
 
 # ------------------------------------------------------------------ models
-const WALLS := {
-	"home": [Color("ffe3c2"), Color("ffd0c4"), Color("d6ecff"), Color("e8dcff"), Color("d9f3cf")],
-	"tower": [Color("7ec8ff"), Color("b59bff"), Color("6fe0cf")]}
-const ROOFS := [Color("ff6f61"), Color("ff9d3d"), Color("4f8dff"), Color("9a68ff"), Color("37b98a")]
+## Modern, near-real architecture. Each city has its own materials.
+const STYLES := [
+	{"wall": "f2f0eb", "alt": "b8845a", "slab": "e4e1da", "glass": "6f95bd", "frame": "30343d", "deck": "a3a7ad", "plinth": "d8d4cb"},  # Verdia: white render, warm wood
+	{"wall": "e9d6b2", "alt": "c6a171", "slab": "f3e8d2", "glass": "86908f", "frame": "5b4733", "deck": "dcc8a2", "plinth": "cdb68e"},  # Ambara: sand stone, bronze glass
+	{"wall": "f3f5f8", "alt": "35373d", "slab": "34373e", "glass": "6c92b8", "frame": "25272d", "deck": "f7f9fc", "plinth": "dde3ea"},  # Nordhaven: white and black timber, snowy roofs
+	{"wall": "414760", "alt": "2a2e40", "slab": "30354a", "glass": "5d73b0", "frame": "1c1f2c", "deck": "373c52", "plinth": "2c3043"},  # Neonix: graphite with neon trims
+	{"wall": "fbfbff", "alt": "d6c8ff", "slab": "ffffff", "glass": "8db8ea", "frame": "aaa3d4", "deck": "eeeaff", "plinth": "e6e0fa"},  # Aeropolis: white with pastels
+]
+const GLASS := 0.65   # alpha that marks glass: dark, reflective, lit from inside at night
+const FINS := [Color("ffc93c"), Color("ff8a3d"), Color("4f8dff"), Color("5fc46e")]
 
 static var _cache := {}
 
-## Returns {mesh, face: Vector3 (face centre), size: face width, top: height}
-static func building(type: String, variant: int, level: int) -> Dictionary:
-	var key := "%s/%d/%d" % [type, variant, level]
+static func glass(col: Color) -> Color:
+	return Color(col.r, col.g, col.b, GLASS)
+
+var neon := Color(0, 0, 0, 0)    # Neonix: glowing strips along roof edges
+
+func face(p: Vector3, u: Vector3, w: Vector3, lo: Color, hi: Color) -> void:
+	## Rectangle p, p+u, p+w, p+u+w; u × w points outward. `lo` colours the p..p+u edge.
+	tri(p, p + u, p + w, lo, lo, hi)
+	tri(p + u, p + u + w, p + w, lo, hi, hi)
+
+func box(a: Vector3, b: Vector3, col: Color, ao := 0.84) -> void:
+	## Sharp box from corner a (min) to b (max). Walls darken a little toward the ground.
+	var lo := _shade(col, ao)
+	var d := b - a
+	var tc := _shade(col, 1.04)
+	face(Vector3(a.x, a.y, b.z), Vector3(d.x, 0, 0), Vector3(0, d.y, 0), lo, col)
+	face(Vector3(b.x, a.y, a.z), Vector3(-d.x, 0, 0), Vector3(0, d.y, 0), lo, col)
+	face(Vector3(b.x, a.y, b.z), Vector3(0, 0, -d.z), Vector3(0, d.y, 0), lo, col)
+	face(Vector3(a.x, a.y, a.z), Vector3(0, 0, d.z), Vector3(0, d.y, 0), lo, col)
+	face(Vector3(a.x, b.y, b.z), Vector3(d.x, 0, 0), Vector3(0, 0, -d.z), tc, tc)
+
+func slab(x0: float, x1: float, z0: float, z1: float, y: float, col: Color, t := 0.035) -> void:
+	## Thin roof or floor plate; glows along the front in Neonix.
+	box(Vector3(x0, y, z0), Vector3(x1, y + t, z1), col, 0.9)
+	if neon.a > 0.0:
+		box(Vector3(x0, y + t * 0.25, z1), Vector3(x1, y + t * 0.75, z1 + 0.008), neon, 1.0)
+
+func pane_z(x0: float, x1: float, y0: float, y1: float, z: float, gl: Color, fr: Color, mull := 0) -> void:
+	## Framed window on a front (+z) wall, with vertical mullions.
+	var t := 0.014
+	face(Vector3(x0 - t, y0 - t, z + 0.002), Vector3(x1 - x0 + t * 2.0, 0, 0), Vector3(0, y1 - y0 + t * 2.0, 0), fr, fr)
+	face(Vector3(x0, y0, z + 0.004), Vector3(x1 - x0, 0, 0), Vector3(0, y1 - y0, 0), glass(gl.darkened(0.22)), glass(gl.lightened(0.14)))
+	for i in mull:
+		var x := lerpf(x0, x1, float(i + 1) / (mull + 1))
+		face(Vector3(x - 0.006, y0, z + 0.006), Vector3(0.012, 0, 0), Vector3(0, y1 - y0, 0), fr, fr)
+
+func pane_x(xw: float, z0: float, z1: float, y0: float, y1: float, gl: Color, fr: Color, mull := 0) -> void:
+	## Framed window on a side wall at x = xw (its sign says which side).
+	var t := 0.014
+	var s := signf(xw)
+	var dz := z1 - z0
+	var lo := glass(gl.darkened(0.22))
+	var hi := glass(gl.lightened(0.14))
+	if s > 0.0:
+		face(Vector3(xw + 0.002, y0 - t, z1 + t), Vector3(0, 0, -dz - t * 2.0), Vector3(0, y1 - y0 + t * 2.0, 0), fr, fr)
+		face(Vector3(xw + 0.004, y0, z1), Vector3(0, 0, -dz), Vector3(0, y1 - y0, 0), lo, hi)
+	else:
+		face(Vector3(xw - 0.002, y0 - t, z0 - t), Vector3(0, 0, dz + t * 2.0), Vector3(0, y1 - y0 + t * 2.0, 0), fr, fr)
+		face(Vector3(xw - 0.004, y0, z0), Vector3(0, 0, dz), Vector3(0, y1 - y0, 0), lo, hi)
+	for i in mull:
+		var z := lerpf(z0, z1, float(i + 1) / (mull + 1))
+		if s > 0.0: face(Vector3(xw + 0.006, y0, z + 0.006), Vector3(0, 0, -0.012), Vector3(0, y1 - y0, 0), fr, fr)
+		else: face(Vector3(xw - 0.006, y0, z - 0.006), Vector3(0, 0, 0.012), Vector3(0, y1 - y0, 0), fr, fr)
+
+func rail_z(x0: float, x1: float, y: float, z: float, h: float, gl: Color, fr: Color) -> void:
+	## Glass balustrade with a thin top rail.
+	face(Vector3(x0, y, z), Vector3(x1 - x0, 0, 0), Vector3(0, h, 0), glass(gl.lightened(0.1)), glass(gl.lightened(0.3)))
+	box(Vector3(x0, y + h, z - 0.008), Vector3(x1, y + h + 0.014, z + 0.008), fr, 1.0)
+
+func solar(x0: float, x1: float, z0: float, z1: float, y: float) -> void:
+	## Rows of tilted solar panels facing the camera side.
+	var n := maxi(1, int((x1 - x0) / 0.17))
+	var w := (x1 - x0) / n
+	var rows := maxi(1, int((z1 - z0) / 0.15))
+	for r in rows:
+		var zb := z1 - r * 0.15 - 0.02
+		for i in n:
+			var x := x0 + i * w + 0.01
+			box(Vector3(x + w * 0.4, y, zb - 0.07), Vector3(x + w * 0.5, y + 0.04, zb - 0.06), Color("8a8f99"), 1.0)
+			face(Vector3(x, y + 0.012, zb), Vector3(w - 0.02, 0, 0), Vector3(0, 0.05, -0.11), glass(Color("2c4a7a")), glass(Color("4f74b0")))
+
+func ac_unit(x: float, z: float, y: float) -> void:
+	box(Vector3(x - 0.06, y, z - 0.045), Vector3(x + 0.06, y + 0.06, z + 0.045), Color("c3c7ce"), 0.9)
+	cyl(8, 0.032, 0.032, y + 0.06, 0.004, Color("9da3ab"), Vector2(x, z))   # low-contrast fan: a vent, not an eye
+
+func planter(x0: float, x1: float, z0: float, z1: float, y: float) -> void:
+	box(Vector3(x0, y, z0), Vector3(x1, y + 0.05, z1), Color("8b8f96"), 0.9)
+	var n := maxi(1, int((x1 - x0) / 0.09))
+	for i in n:
+		var x := lerpf(x0, x1, (i + 0.5) / n)
+		ball(Vector3(x, y + 0.08, (z0 + z1) * 0.5), Vector3(0.05, 0.045, 0.05), Color("4f9a50").lerp(Color("6cba5c"), float(i % 2)), 6, 4)
+
+func mirror_x(from: int) -> void:
+	## Mirrors everything added since `from` across x = 0, keeping faces outward.
+	var i := from
+	while i + 2 < v.size():
+		for j in 3:
+			var pv := v[i + j]
+			pv.x = -pv.x
+			v[i + j] = pv
+			var pn := n[i + j]
+			pn.x = -pn.x
+			n[i + j] = pn
+		var tv := v[i + 1]; v[i + 1] = v[i + 2]; v[i + 2] = tv
+		var tn := n[i + 1]; n[i + 1] = n[i + 2]; n[i + 2] = tn
+		var tc := c[i + 1]; c[i + 1] = c[i + 2]; c[i + 2] = tc
+		i += 3
+
+## Returns {mesh, top: height, smoke/steam: emitter points}
+static func building(type: String, variant: int, level: int, style := 0) -> Dictionary:
+	var key := "%s/%d/%d/%d" % [type, variant, level, style]
 	if _cache.has(key):
 		return _cache[key]
 	var k := MeshKit.new()
-	var out := {}
+	var S: Dictionary = STYLES[clampi(style, 0, STYLES.size() - 1)]
+	if style == 3: k.neon = lamp(Color("ff5ad0") if variant % 2 == 0 else Color("4df0ff"))
 	var tier := clampi((level - 1) / 3, 0, 3)     # looks change at levels 4, 7 and 10
-	var up := tier * 0.12
-	var gold := Color("ffc93c")
+	var out := {}
 	match type:
-		"home":
-			var wc: Color = WALLS.home[variant % 5]
-			var rc: Color = ROOFS[variant % 5]
-			k.block(0.98, 0.86, 0, 0.72 + up, wc)
-			k.origin.y = 0.70 + up
-			k.roof(0.98, 0.86, 0, 0.46, rc)
-			k.origin.y = 0
-			k.block(0.17, 0.17, 0.85 + up, 0.42, rc.darkened(0.25), Vector2(0.28, -0.12), 0.03)
-			k.side_window(0.492, 0.25, 0.0, 0.26, 0.26)
-			k.side_window(-0.492, 0.25, 0.0, 0.26, 0.26)
-			if tier >= 1: k.block(0.3, 0.2, 0, 0.2, Color("6fcf78"), Vector2(-0.55, 0.36), 0.05)
-			out = {"face": Vector3(0, 0.40 + up * 0.5, 0.435), "size": 0.74, "top": 1.25 + up, "smoke": [Vector3(0.28, 1.30 + up, -0.12)]}
-		"tower":
-			var tc: Color = WALLS.tower[variant % 3]
-			var h := 1.75 + up * 2.2
-			k.block(0.92, 0.86, 0, 0.24, tc.darkened(0.3))
-			k.block(0.80, 0.74, 0.24, h, tc)
-			for i in int(h / 0.3) - 1:
-				for s in [-1, 1]:
-					k.side_window(s * 0.402, 0.45 + i * 0.3, 0.0, 0.46, 0.15)
-				if i >= 3 or i == 0 and false:
-					k.window(0, 0.45 + i * 0.3, 0.372, 0.5, 0.15)
-			k.block(0.5, 0.46, 0.24 + h, 0.2, tc.lightened(0.25))
-			k.cyl(6, 0.03, 0.02, 0.4 + h, 0.42, Color("56527a"))
-			k.ball(Vector3(0, 0.86 + h, 0), Vector3.ONE * 0.07, lamp(Color("ff5566")), 6, 4)
-			out = {"face": Vector3(0, 0.88, 0.378), "size": 0.72, "top": 2.6 + up * 2.2}
-		"hospital":
-			k.block(1.12, 0.84, 0, 0.92 + up, Color("fff7f2"))
-			k.block(1.18, 0.90, 0.88 + up, 0.12, Color("ff6b7e"))
-			k.block(0.52, 0.42, 1.0 + up, 0.34, Color("fff7f2"), Vector2(0, 0.05))
-			var red := lamp(Color("ff4a60"))
-			k.block(0.10, 0.03, 1.04 + up, 0.26, red, Vector2(0, 0.27), 0.01)
-			k.block(0.26, 0.03, 1.12 + up, 0.10, red, Vector2(0, 0.27), 0.01)
-			for s in [-1, 1]: k.side_window(s * 0.562, 0.36, 0, 0.42, 0.26, Color("a7e6ff"))
-			if tier >= 1: k.cyl(12, 0.2, 0.2, 1.34 + up, 0.04, Color("6fb7ff"))
-			out = {"face": Vector3(0, 0.46 + up * 0.5, 0.425), "size": 0.80, "top": 1.45 + up}
-		"plant":
-			k.block(1.1, 0.80, 0, 0.62, Color("ffd166"))
-			k.block(1.14, 0.84, 0.58, 0.10, Color("e8952f"))
-			for s in [-1, 1]:
-				var at := Vector2(s * 0.29, -0.06)
-				k.cyl(10, 0.25, 0.17, 0.66, 0.42 + up, Color("f7f1e6"), at)
-				k.cyl(10, 0.17, 0.21, 1.08 + up, 0.24, Color("f7f1e6"), at)
-				k.cyl(10, 0.215, 0.215, 1.30 + up, 0.05, Color("ff6f61"), at)
-			for s in [-1, 1]: k.side_window(s * 0.552, 0.2, 0, 0.3, 0.2, Color("7af0ff"))
-			out = {"face": Vector3(0, 0.35, 0.405), "size": 0.72, "top": 1.45 + up, "steam": [Vector3(-0.29, 1.38 + up, -0.06), Vector3(0.29, 1.38 + up, -0.06)]}
-		"market":
-			k.block(1.1, 0.78, 0, 0.78 + up, Color("c9f0d8"))
-			for i in 6:
-				var col := Color("ff7b6b") if i % 2 == 0 else Color("fffaf0")
-				var x := -0.5 + i * 0.2
-				k.quad(Vector3(x + 0.2, 0.74 + up, 0.60), Vector3(x, 0.74 + up, 0.60), Vector3(x + 0.2, 0.98 + up, 0.30), Vector3(x, 0.98 + up, 0.30), col, col)
-			k.block(1.16, 0.5, 0.78 + up, 0.2, Color("37b98a"), Vector2(0, -0.12))
-			k.ball(Vector3(-0.25, 1.1 + up, -0.1), Vector3.ONE * 0.17, Color("ff9d3d"), 8, 6)
-			k.ball(Vector3(0.08, 1.1 + up, -0.12), Vector3.ONE * 0.17, Color("ff5d6c"), 8, 6)
-			k.ball(Vector3(0.36, 1.08 + up, -0.08), Vector3.ONE * 0.14, Color("8fd45e"), 8, 6)
-			out = {"face": Vector3(0, 0.36 + up * 0.5, 0.395), "size": 0.74, "top": 1.3 + up}
-		"school":
-			k.block(1.14, 0.78, 0, 0.80 + up, Color("ffb199"))
-			k.origin.y = 0.78 + up
-			k.roof(1.14, 0.78, 0, 0.30, Color("5a6bd8"))
-			k.origin.y = 0
-			k.block(0.34, 0.34, 0.86 + up, 0.46, Color("fff3e0"), Vector2(0, 0.08), 0.05)
-			k.cyl(4, 0.30, 0.02, 1.32 + up, 0.30, Color("5a6bd8"), Vector2(0, 0.08), PI / 4)
-			k.ball(Vector3(0, 1.13 + up, 0.25), Vector3(0.11, 0.11, 0.03), lamp(Color("fff2b0")), 10, 6)
-			for s in [-1, 1]: k.side_window(s * 0.572, 0.3, 0, 0.40, 0.28)
-			out = {"face": Vector3(0, 0.40 + up * 0.5, 0.395), "size": 0.76, "top": 1.65 + up}
-		_:
-			k.block(1.12, 0.82, 0, 0.80 + up, Color("ff7f6e"))
-			k.block(1.18, 0.88, 0.76 + up, 0.12, Color("fff3e0"))
-			k.block(0.34, 0.34, 0.86 + up, 0.66, Color("ff7f6e"), Vector2(0.30, -0.14), 0.05)
-			k.block(0.42, 0.42, 1.50 + up, 0.10, Color("fff3e0"), Vector2(0.30, -0.14), 0.05)
-			k.dome(8, 0.15, 1.60 + up, 0.17, lamp(Color("5fb8ff")), Vector2(0.30, -0.14), 3)
-			for s in [-1, 1]: k.side_window(s * 0.562, 0.26, 0, 0.40, 0.28)
-			out = {"face": Vector3(0, 0.40 + up * 0.5, 0.415), "size": 0.78, "top": 1.75 + up}
-	if tier >= 2:
-		k.block(1.24, 0.98, 0, 0.09, gold, Vector2.ZERO, 0.12)
-	if tier >= 3:
-		k.cyl(6, 0.02, 0.02, out.top - 0.1, 0.5, Color("56527a"), Vector2(-0.3, 0))
-		k.tri(Vector3(-0.3, out.top + 0.40, 0), Vector3(-0.3, out.top + 0.18, 0), Vector3(-0.66, out.top + 0.29, 0), gold, gold, gold)
-		k.tri(Vector3(-0.3, out.top + 0.40, 0), Vector3(-0.66, out.top + 0.29, 0), Vector3(-0.3, out.top + 0.18, 0), gold, gold, gold)
+		"home": out = k._villa(S, variant, tier)
+		"tower": out = k._tower(S, variant, tier)
+		"hospital": out = k._hospital(S, tier)
+		"plant": out = k._plant(S, tier)
+		"market": out = k._market(S, tier)
+		"school": out = k._school(S, tier)
+		_: out = k._station(S, tier)
 	out["mesh"] = k.build()
 	_cache[key] = out
 	return out
+
+func _villa(S: Dictionary, variant: int, tier: int) -> Dictionary:
+	var wall := Color(S.wall).darkened([0.0, 0.05, 0.1][variant % 3])
+	var alt := Color(S.alt)
+	var gl := Color(S.glass)
+	var fr := Color(S.frame)
+	var sl := Color(S.slab)
+	var up := tier * 0.12
+	var h1 := 0.44
+	var y2 := h1 + 0.035
+	var h2 := 0.40 + up
+	var yt := y2 + h2
+	var start := v.size()
+	box(Vector3(-0.53, 0, -0.43), Vector3(0.53, 0.025, 0.45), Color(S.plinth), 0.95)    # paved plot
+	box(Vector3(-0.50, 0, -0.40), Vector3(0.40, h1, 0.36), wall)
+	pane_z(-0.44, 0.06, 0.06, h1 - 0.07, 0.36, gl, fr, 3)
+	face(Vector3(0.15, 0.025, 0.362), Vector3(0.15, 0, 0), Vector3(0, 0.32, 0), alt.darkened(0.3), alt.darkened(0.1))
+	pane_x(-0.50, -0.26, 0.12, 0.1, h1 - 0.1, gl, fr, 1)
+	pane_x(0.40, -0.32, -0.02, 0.12, h1 - 0.12, gl, fr)
+	slab(-0.53, 0.44, -0.42, 0.40, h1, sl)
+	# upper floor, cantilevered past the ground floor
+	var ux0 := -0.12
+	var ux1 := 0.50
+	box(Vector3(ux0, y2, -0.38), Vector3(ux1, yt, 0.28), wall)
+	face(Vector3(ux0, y2, 0.2815), Vector3(0.22, 0, 0), Vector3(0, h2, 0), alt.darkened(0.12), alt)
+	pane_z(ux0 + 0.27, ux1 - 0.05, y2 + 0.08, yt - 0.08, 0.28, gl, fr, 2)
+	pane_x(ux1, -0.30, 0.18, y2 + 0.09, yt - 0.09, gl, fr, 1)
+	slab(ux0 - 0.03, ux1 + 0.03, -0.41, 0.31, yt, sl)
+	# open terrace with a glass balustrade and a hedge
+	rail_z(-0.51, ux0, y2, 0.395, 0.11, gl, fr)
+	planter(-0.47, -0.25, -0.38, -0.31, y2)
+	ac_unit(ux1 - 0.12, -0.25, yt + 0.035)
+	if tier >= 1: solar(ux0 + 0.02, ux1 - 0.2, -0.36, 0.26, yt + 0.035)
+	if tier >= 2:      # a terrace pool
+		box(Vector3(-0.47, y2, -0.24), Vector3(-0.16, y2 + 0.025, 0.30), glass(Color("3fc8e6")), 1.0)
+	if tier >= 3:      # rooftop garden
+		planter(ux1 - 0.22, ux1 - 0.02, 0.12, 0.26, yt + 0.035)
+		ball(Vector3(-0.44, y2 + 0.2, 0.33), Vector3(0.07, 0.11, 0.07), Color("4f9a50"), 7, 5)
+	if variant % 2 == 1: mirror_x(start)
+	return {"top": yt + 0.12}
+
+func _tower(S: Dictionary, variant: int, tier: int) -> Dictionary:
+	var wall := Color(S.wall)
+	var gl := Color(S.glass)
+	var fr := Color(S.frame)
+	var sl := Color(S.slab)
+	var h := 1.95 + tier * 0.3
+	var base := wall.darkened(0.18)
+	box(Vector3(-0.48, 0, -0.42), Vector3(0.48, 0.30, 0.42), base)
+	pane_z(-0.40, 0.40, 0.03, 0.26, 0.42, gl, fr, 5)
+	slab(-0.22, 0.22, 0.42, 0.56, 0.24, sl)
+	slab(-0.50, 0.50, -0.44, 0.44, 0.30, sl)
+	var y0 := 0.335
+	var floors := int((h - y0) / 0.21)
+	if variant % 2 == 0:
+		# glass curtain wall with a mullion grid
+		box(Vector3(-0.36, y0, -0.34), Vector3(0.36, h, 0.34), glass(gl.darkened(0.05)), 1.0)
+		for i in 6:
+			var x := -0.36 + 0.72 * (i + 0.5) / 6.0
+			face(Vector3(x - 0.006, y0, 0.344), Vector3(0.012, 0, 0), Vector3(0, h - y0, 0), fr, fr)
+			var z := -0.34 + 0.68 * (i + 0.5) / 6.0
+			face(Vector3(0.364, y0, z + 0.006), Vector3(0, 0, -0.012), Vector3(0, h - y0, 0), fr, fr)
+			face(Vector3(-0.364, y0, z - 0.006), Vector3(0, 0, 0.012), Vector3(0, h - y0, 0), fr, fr)
+		for f in floors + 1:
+			var y := y0 + f * 0.21
+			box(Vector3(-0.365, y, -0.345), Vector3(0.365, y + 0.022, 0.345), sl, 1.0)
+	else:
+		# rendered bands, ribbon windows and balconies
+		box(Vector3(-0.36, y0, -0.34), Vector3(0.36, h, 0.34), wall)
+		for f in floors:
+			var y := y0 + f * 0.21
+			pane_z(-0.32, 0.32, y + 0.05, y + 0.17, 0.34, gl, fr, 3)
+			pane_x(0.36, -0.29, 0.29, y + 0.05, y + 0.17, gl, fr, 2)
+			pane_x(-0.36, -0.29, 0.29, y + 0.05, y + 0.17, gl, fr, 2)
+			if f % 2 == 1:
+				slab(-0.30, 0.30, 0.34, 0.43, y + 0.02, sl, 0.022)
+				rail_z(-0.30, 0.30, y + 0.042, 0.43, 0.06, gl, fr)
+	slab(-0.38, 0.38, -0.36, 0.36, h, sl)
+	box(Vector3(-0.2, h + 0.035, -0.22), Vector3(0.2, h + 0.18, 0.12), base, 0.9)
+	ac_unit(0.24, 0.2, h + 0.035)
+	if tier >= 1: solar(-0.34, -0.06, 0.14, 0.34, h + 0.035)
+	cyl(6, 0.02, 0.012, h + 0.18, 0.36, Color("8a8f99"), Vector2(0.08, -0.06))
+	ball(Vector3(0.08, h + 0.56, -0.06), Vector3.ONE * 0.04, lamp(Color("ff4455")), 6, 4)
+	return {"top": h + 0.6}
+
+func _hospital(S: Dictionary, tier: int) -> Dictionary:
+	var w := Color("f6f7f9") if S.wall != "414760" else Color("cfd3e2")
+	var teal := Color("2fa4c8")
+	var gl := Color(S.glass)
+	var fr := Color(S.frame)
+	var up := tier * 0.12
+	box(Vector3(-0.55, 0, -0.40), Vector3(0.55, 0.60, 0.40), w)
+	pane_z(-0.50, -0.15, 0.08, 0.24, 0.40, gl, fr, 2)
+	pane_z(0.15, 0.50, 0.08, 0.24, 0.40, gl, fr, 2)
+	pane_z(-0.11, 0.11, 0.0, 0.25, 0.40, gl, fr, 1)
+	pane_z(-0.50, 0.50, 0.34, 0.50, 0.40, gl, fr, 7)
+	pane_x(0.55, -0.32, 0.32, 0.34, 0.50, gl, fr, 3)
+	pane_x(-0.55, -0.32, 0.32, 0.34, 0.50, gl, fr, 3)
+	pane_x(0.55, -0.32, 0.32, 0.08, 0.24, gl, fr, 3)
+	pane_x(-0.55, -0.32, 0.32, 0.08, 0.24, gl, fr, 3)
+	slab(-0.22, 0.22, 0.40, 0.58, 0.27, teal)
+	for s in [-1, 1]: box(Vector3(s * 0.19 - 0.015, 0, 0.53), Vector3(s * 0.19 + 0.015, 0.27, 0.56), Color("d9dde3"), 1.0)
+	slab(-0.57, 0.57, -0.42, 0.42, 0.60, teal, 0.04)
+	var yt := 0.96 + up
+	box(Vector3(-0.38, 0.64, -0.34), Vector3(0.38, yt, 0.26), w)
+	face(Vector3(-0.34, 0.68, 0.262), Vector3(0.24, 0, 0), Vector3(0, yt - 0.72, 0), Color.WHITE, Color.WHITE)
+	var cy := (0.68 + yt - 0.04) * 0.5
+	var red := lamp(Color("ff3d52"))
+	box(Vector3(-0.24, cy - 0.1, 0.263), Vector3(-0.18, cy + 0.1, 0.275), red, 1.0)
+	box(Vector3(-0.31, cy - 0.03, 0.263), Vector3(-0.11, cy + 0.03, 0.275), red, 1.0)
+	pane_z(-0.04, 0.34, 0.72, yt - 0.08, 0.26, gl, fr, 3)
+	pane_x(0.38, -0.3, 0.22, 0.72, yt - 0.08, gl, fr, 2)
+	pane_x(-0.38, -0.3, 0.22, 0.72, yt - 0.08, gl, fr, 2)
+	slab(-0.40, 0.40, -0.36, 0.28, yt, Color(S.deck))
+	if tier >= 1:       # helipad
+		cyl(16, 0.21, 0.21, yt + 0.035, 0.015, Color("3b3f48"), Vector2(0, -0.04))
+		for b in [[-0.07, -0.05], [0.05, 0.07]]:
+			box(Vector3(b[0], yt + 0.05, -0.14), Vector3(b[1], yt + 0.056, 0.06), Color.WHITE, 1.0)
+		box(Vector3(-0.05, yt + 0.05, -0.055), Vector3(0.05, yt + 0.056, -0.025), Color.WHITE, 1.0)
+	else:
+		ac_unit(0.12, -0.15, yt + 0.035)     # one bank off-centre: a symmetric pair reads as eyes
+		ac_unit(0.25, -0.15, yt + 0.035)
+	if tier >= 2: solar(-0.54, -0.40, -0.38, 0.38, 0.64)
+	if tier >= 3: planter(0.41, 0.54, -0.36, 0.36, 0.64)
+	return {"top": yt + 0.12}
+
+func _plant(S: Dictionary, tier: int) -> Dictionary:
+	var metal := Color("aab3bd") if S.wall != "414760" else Color("596079")
+	var concrete := Color("dcd9d2") if S.wall != "414760" else Color("8d93a8")
+	var gl := Color(S.glass)
+	var fr := Color(S.frame)
+	var up := tier * 0.12
+	var top := 1.05 + up
+	for s in [-1.0, 1.0]:       # cooling towers
+		var at := Vector2(s * 0.29, -0.18)
+		loft(ring(16, 0.25, 0, at), 0, ring(16, 0.165, 0, at), top * 0.62, concrete, false, 0.86)
+		loft(ring(16, 0.165, 0, at), top * 0.62, ring(16, 0.195, 0, at), top, concrete.lightened(0.04), false, 0.95)
+		loft(ring(16, 0.195, 0, at), top, ring(16, 0.17, 0, at), top - 0.02, Color("6d6a66"), true, 1.0)
+	box(Vector3(-0.56, 0, 0.02), Vector3(0.56, 0.36, 0.42), metal)
+	for i in 13:
+		var x := -0.54 + i * 0.09
+		face(Vector3(x, 0.0, 0.423), Vector3(0.012, 0, 0), Vector3(0, 0.36, 0), metal.darkened(0.22), metal.darkened(0.15))
+	face(Vector3(-0.24, 0.0, 0.425), Vector3(0.26, 0, 0), Vector3(0, 0.26, 0), Color("6c7480"), Color("8d959f"))
+	for i in 6: face(Vector3(-0.24, 0.03 + i * 0.04, 0.427), Vector3(0.26, 0, 0), Vector3(0, 0.006, 0), Color("596170"), Color("596170"))
+	pane_z(0.12, 0.48, 0.12, 0.28, 0.425, gl, fr, 2)
+	slab(-0.58, 0.58, 0.0, 0.44, 0.36, metal.darkened(0.12))
+	if tier >= 1: solar(-0.54, 0.54, 0.03, 0.40, 0.395)
+	else:
+		ac_unit(0.22, 0.22, 0.395)
+		ac_unit(0.35, 0.22, 0.395)
+	if tier >= 2:      # battery containers beside the hall
+		for s in [-1.0, 1.0]: box(Vector3(s * 0.5 - 0.05, 0, -0.42), Vector3(s * 0.5 + 0.05, 0.16, -0.1), Color("f1f2f4"), 0.9)
+	return {"top": top + 0.1, "steam": [Vector3(-0.29, top + 0.06, -0.18), Vector3(0.29, top + 0.06, -0.18)]}
+
+func _market(S: Dictionary, tier: int) -> Dictionary:
+	var w := Color(S.wall)
+	var brand := Color("e8473b")
+	var gl := Color(S.glass)
+	var fr := Color(S.frame)
+	var up := tier * 0.12
+	var yt := 0.64 + up
+	box(Vector3(-0.56, 0, -0.40), Vector3(0.56, yt, 0.40), w)
+	pane_z(-0.50, 0.50, 0.03, 0.33, 0.40, gl, fr, 5)
+	box(Vector3(-0.58, 0.36, 0.40), Vector3(0.58, 0.50, 0.46), brand, 0.9)
+	face(Vector3(-0.17, 0.39, 0.462), Vector3(0.34, 0, 0), Vector3(0, 0.08, 0), lamp(Color("fff4d6")), lamp(Color("fff4d6")))
+	pane_z(-0.48, 0.48, 0.53, yt - 0.04, 0.40, gl, fr, 6)
+	pane_x(0.56, -0.32, 0.32, 0.10, 0.33, gl, fr, 3)
+	pane_x(-0.56, -0.32, 0.32, 0.10, 0.33, gl, fr, 3)
+	slab(-0.58, 0.58, -0.42, 0.46, yt, Color(S.deck))
+	for q in [[-0.44, Color("e8473b")], [-0.32, Color("ff9d3d")], [0.32, Color("8fd45e")], [0.44, Color("ffd34d")]]:
+		box(Vector3(q[0] - 0.05, 0, 0.47), Vector3(q[0] + 0.05, 0.07, 0.55), Color("b98b5e"), 0.9)
+		box(Vector3(q[0] - 0.04, 0.07, 0.48), Vector3(q[0] + 0.04, 0.095, 0.54), q[1], 1.0)
+	box(Vector3(-0.2, yt + 0.035, -0.3), Vector3(0.2, yt + 0.06, 0.0), glass(gl.lightened(0.2)), 1.0)
+	ac_unit(0.38, -0.25, yt + 0.035)
+	if tier >= 1: solar(-0.54, -0.24, -0.38, 0.38, yt + 0.035)
+	if tier >= 3: planter(0.26, 0.54, 0.2, 0.40, yt + 0.035)
+	return {"top": yt + 0.12}
+
+func _school(S: Dictionary, tier: int) -> Dictionary:
+	var w := Color(S.wall)
+	var gl := Color(S.glass)
+	var fr := Color(S.frame)
+	var up := tier * 0.12
+	var ya := 0.70 + up
+	box(Vector3(-0.56, 0, -0.40), Vector3(0.20, ya, 0.38), w)
+	for i in 5:
+		var x := -0.53 + i * 0.146
+		pane_z(x, x + 0.1, 0.07, 0.28, 0.38, gl, fr)
+		pane_z(x, x + 0.1, 0.38, ya - 0.08, 0.38, gl, fr)
+		box(Vector3(x + 0.108, 0.02, 0.38), Vector3(x + 0.138, ya - 0.02, 0.43), FINS[i % 4], 0.9)
+	pane_x(-0.56, -0.3, 0.3, 0.38, ya - 0.08, gl, fr, 2)
+	slab(-0.58, 0.22, -0.42, 0.40, ya, Color(S.deck))
+	box(Vector3(0.20, 0, -0.40), Vector3(0.56, 0.42, 0.38), w.darkened(0.06))
+	pane_z(0.26, 0.50, 0.0, 0.3, 0.38, gl, fr, 2)
+	slab(0.24, 0.52, 0.38, 0.5, 0.31, Color(S.slab))
+	pane_x(0.56, -0.3, 0.3, 0.1, 0.32, gl, fr, 2)
+	slab(0.18, 0.58, -0.42, 0.40, 0.42, Color(S.slab))
+	if tier >= 1:       # rooftop sports court
+		box(Vector3(0.23, 0.455, -0.37), Vector3(0.53, 0.47, 0.35), Color("3f9e63"), 1.0)
+		for b in [[0.25, 0.51, 0.33, 0.34], [0.25, 0.51, -0.35, -0.34], [0.25, 0.51, -0.006, 0.006]]:
+			box(Vector3(b[0], 0.47, b[2]), Vector3(b[1], 0.474, b[3]), Color.WHITE, 1.0)
+	cyl(6, 0.01, 0.01, ya + 0.035, 0.34, Color("c9ccd2"), Vector2(-0.5, 0.3))
+	tri(Vector3(-0.5, ya + 0.36, 0.3), Vector3(-0.5, ya + 0.24, 0.3), Vector3(-0.36, ya + 0.3, 0.3), Color("4f8dff"), Color("4f8dff"), Color("4f8dff"))
+	tri(Vector3(-0.5, ya + 0.36, 0.3), Vector3(-0.36, ya + 0.3, 0.3), Vector3(-0.5, ya + 0.24, 0.3), Color("4f8dff"), Color("4f8dff"), Color("4f8dff"))
+	if tier >= 2: solar(-0.54, -0.05, -0.38, 0.1, ya + 0.035)
+	return {"top": ya + 0.4}
+
+func _station(S: Dictionary, tier: int) -> Dictionary:
+	var w := Color("f2f0ed") if S.wall != "414760" else Color("cfd3e2")
+	var red := Color("d63a2f")
+	var gl := Color(S.glass)
+	var fr := Color(S.frame)
+	var up := tier * 0.12
+	box(Vector3(-0.56, 0, -0.40), Vector3(0.24, 0.52, 0.40), w)
+	for x0 in [-0.50, -0.14]:
+		face(Vector3(x0, 0.0, 0.402), Vector3(0.32, 0, 0), Vector3(0, 0.36, 0), red.darkened(0.12), red)
+		for i in 5: face(Vector3(x0, 0.05 + i * 0.065, 0.404), Vector3(0.32, 0, 0), Vector3(0, 0.008, 0), red.darkened(0.35), red.darkened(0.35))
+		face(Vector3(x0 + 0.03, 0.27, 0.405), Vector3(0.26, 0, 0), Vector3(0, 0.05, 0), glass(gl.darkened(0.2)), glass(gl))
+	box(Vector3(-0.58, 0.40, 0.40), Vector3(0.26, 0.50, 0.44), red, 0.9)
+	face(Vector3(-0.30, 0.425, 0.442), Vector3(0.34, 0, 0), Vector3(0, 0.05, 0), lamp(Color("fff4d6")), lamp(Color("fff4d6")))
+	pane_x(-0.56, -0.3, 0.3, 0.12, 0.38, gl, fr, 2)
+	slab(-0.58, 0.26, -0.42, 0.42, 0.52, Color(S.deck))
+	var yt := 1.10 + up
+	box(Vector3(0.24, 0, -0.34), Vector3(0.54, yt, 0.20), red)
+	pane_z(0.33, 0.45, 0.20, yt - 0.12, 0.20, gl, fr)
+	pane_x(0.54, -0.28, 0.14, yt - 0.34, yt - 0.1, gl, fr, 1)
+	slab(0.22, 0.56, -0.36, 0.22, yt, Color(S.slab))
+	dome(8, 0.08, yt + 0.035, 0.09, lamp(Color("5fb8ff")), Vector2(0.39, -0.07), 3)
+	ac_unit(-0.3, -0.2, 0.555)
+	if tier >= 1: solar(-0.54, -0.06, -0.38, 0.1, 0.555)
+	if tier >= 2: cyl(6, 0.015, 0.01, yt + 0.035, 0.4, Color("8a8f99"), Vector2(0.28, -0.28))
+	if tier >= 3: planter(-0.54, -0.1, 0.2, 0.36, 0.555)
+	return {"top": yt + 0.2}
 
 static func hex_tile() -> ArrayMesh:
 	## Unit hex column, top at y=0, body below. Vertex colours are multiplied per instance.
@@ -263,11 +526,8 @@ static func tree(style: int) -> ArrayMesh:
 				k.cyl(5, 0.06, 0.05, 0, 0.3 * s, Color("9a6a4a"), t[0])
 				k.ball(Vector3(t[0].x, 0.52 * s, t[0].y), Vector3(0.30, 0.34, 0.30) * s, Color("4fbf6b"), 7, 5)
 		1:
-			k.cyl(6, 0.12, 0.10, 0, 0.62, Color("4faf74"), Vector2(-0.1, 0))
-			k.dome(6, 0.10, 0.62, 0.1, Color("4faf74"), Vector2(-0.1, 0), 2)
-			k.cyl(6, 0.07, 0.07, 0.28, 0.3, Color("5cc184"), Vector2(0.14, 0))
-			k.ball(Vector3(-0.1, 0.76, 0), Vector3.ONE * 0.08, Color("ff7fa8"), 6, 4)
-			k.ball(Vector3(0.36, 0.1, 0.3), Vector3(0.17, 0.12, 0.14), Color("d8925a"), 6, 4)
+			k.palm(Vector2(-0.18, 0.08), 1.0)
+			k.palm(Vector2(0.26, -0.16), 0.75)
 		2:
 			for t in [[Vector2(-0.2, 0.1), 1.0], [Vector2(0.3, -0.15), 0.75]]:
 				var s: float = t[1]
@@ -284,6 +544,29 @@ static func tree(style: int) -> ArrayMesh:
 			k.ball(Vector3(0.12, 0.28, -0.05), Vector3(0.3, 0.26, 0.26), Color("fff6ff"), 8, 5)
 			k.ball(Vector3(0.36, 0.16, 0.08), Vector3(0.2, 0.15, 0.18), Color("fff6ff"), 8, 5)
 	return k.build()
+
+func palm(at: Vector2, s: float) -> void:
+	## Date palm: a gently leaning ringed trunk and a crown of drooping fronds.
+	var trunk := Color("a37b54")
+	var lean := Vector2(0.07, 0.02) * s
+	for i in 6:
+		var t0 := float(i) / 6.0
+		var t1 := float(i + 1) / 6.0
+		loft(ring(6, 0.05 * s * (1.0 - 0.35 * t0), 0, at + lean * t0 * t0), 0.78 * s * t0,
+			ring(6, 0.05 * s * (1.0 - 0.35 * t1), 0, at + lean * t1 * t1), 0.78 * s * t1, trunk if i % 2 == 0 else trunk.darkened(0.14), false, 0.9)
+	var top := Vector3(at.x + lean.x, 0.78 * s, at.y + lean.y)
+	for j in 9:
+		var a := TAU * j / 9.0 + 0.3
+		var d := Vector3(cos(a), 0, sin(a))
+		var sw := Vector3(-d.z, 0, d.x) * 0.075 * s
+		var p1 := top + d * 0.25 * s + Vector3(0, 0.06 * s, 0)
+		var p2 := top + d * 0.48 * s - Vector3(0, 0.13 * s, 0)
+		var lc := Color("3c9446").lerp(Color("67b955"), float(j % 2) * 0.6)
+		var tip := lc.lightened(0.12)
+		for q in [[top, p1 + sw, p1 - sw], [p1 - sw, p1 + sw, p2]]:
+			tri(q[0], q[1], q[2], lc, lc, tip)
+			tri(q[0], q[2], q[1], lc, tip, lc)
+	ball(top + Vector3(0, -0.03, 0) * s, Vector3.ONE * 0.055 * s, Color("8a5a32"), 6, 4)
 
 # ---- ground decorations: small and low, only for looks. Three kinds per city.
 static func decor(style: int, kind: int) -> ArrayMesh:

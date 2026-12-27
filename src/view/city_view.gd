@@ -59,7 +59,8 @@ var _birds: Array[Dictionary] = []
 static var _puff_mesh: Mesh
 static var _puff_mat: StandardMaterial3D
 
-static var _face_tex: Texture2D
+static var _glow_tex: Texture2D
+const BSCALE := 1.4      # buildings are modelled about one unit wide
 static var _icons := {}
 
 static func toy(glow := 1.0) -> ShaderMaterial:
@@ -247,33 +248,54 @@ static func icon(name_: String) -> Texture2D:
 		_icons[name_] = load("res://assets/icons/%s.svg" % name_)
 	return _icons[name_]
 
+## Soft round light for alarm beacons, drawn once.
+static func glow_tex() -> Texture2D:
+	if _glow_tex == null:
+		var n := 64
+		var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+		for y in n:
+			for x in n:
+				var d := (Vector2(x, y) + Vector2(0.5, 0.5)).distance_to(Vector2(n, n) * 0.5) / (n * 0.5)
+				var a := clampf(1.0 - d, 0.0, 1.0)
+				img.set_pixel(x, y, Color(1, 1, 1, a * a * (0.6 + 0.4 * a)))
+		_glow_tex = ImageTexture.create_from_image(img)
+	return _glow_tex
+
+## Material settings that make a building read as real: matte walls, glass that reflects the sky.
+func real(mat: ShaderMaterial) -> void:
+	mat.set_shader_parameter("matte", 1.0)
+	mat.set_shader_parameter("sky", Color(th.sky[0]).lerp(Color(th.sky[1]), 0.45))
+	mat.set_shader_parameter("night", 1.0 if theme_id == 3 else 0.0)
+
 func _make_buildings() -> void:
-	if _face_tex == null:
-		_face_tex = load("res://assets/tex/faces.png")
 	for b in sim.buildings:
-		var d := MeshKit.building(b.type, b.id, int(levels.get(b.type, 1)))
+		var d := MeshKit.building(b.type, b.id, int(levels.get(b.type, 1)), theme_id)
 		var root := Node3D.new()
 		add_child(root)
 		root.position = cell_pos(b.cell)
 		var mat := toy()
+		real(mat)
 		var body := _mi(d.mesh, mat, root)
-		body.scale = Vector3.ONE * 1.32
+		body.scale = Vector3.ONE * BSCALE
+		# a red alarm beacon that pulses on the roof when the building is in danger
 		var fm := StandardMaterial3D.new()
-		fm.albedo_texture = _face_tex
+		fm.albedo_texture = glow_tex()
+		fm.albedo_color = Color(1.0, 0.18, 0.12, 0.0)
 		fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		fm.uv1_scale = Vector3(0.2, 1, 1)
+		fm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 		var q := QuadMesh.new()
-		q.size = Vector2(d.size, d.size)
-		var face := _mi(q, fm, body)
-		face.position = d.face + Vector3(0, 0, 0.012)
+		q.size = Vector2(0.9, 0.9)
+		var face := _mi(q, fm, root)
+		face.position = Vector3(0, d.top * BSCALE - 0.05, 0)
 		face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		face.visible = false
 		if not low_fx:
 			for p in d.get("smoke", []): body.add_child(_smoke(p, false))
 			for p in d.get("steam", []): body.add_child(_smoke(p, true))
 		var bar := Node3D.new()
 		root.add_child(bar)
-		bar.position = Vector3(0, d.top * 1.32 + 0.28, 0)
+		bar.position = Vector3(0, d.top * BSCALE + 0.28, 0)
 		var parts := []
 		for k in 2:
 			var bm := StandardMaterial3D.new()
@@ -293,7 +315,7 @@ func _make_buildings() -> void:
 		bub.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		bub.no_depth_test = true
 		bub.render_priority = 9
-		bub.position = Vector3(0, d.top * 1.32 + 0.85, 0)
+		bub.position = Vector3(0, d.top * BSCALE + 0.85, 0)
 		bub.visible = false
 		var back := Sprite3D.new()
 		back.texture = _bubble_tex()
@@ -303,7 +325,7 @@ func _make_buildings() -> void:
 		back.render_priority = 8
 		bub.add_child(back)
 		root.add_child(bub)
-		bviews.append({"root": root, "body": body, "mat": mat, "fm": fm, "bar": bar, "fill": parts[1], "bub": bub, "back": back, "pos": root.position,
+		bviews.append({"root": root, "body": body, "mat": mat, "fm": fm, "beacon": face, "bar": bar, "fill": parts[1], "bub": bub, "back": back, "pos": root.position,
 			"squash": 0.0, "sv": 0.0, "flash": 0.0, "fc": Color.WHITE, "blink": randf() * 4.0, "dead": 0.0, "hop": 1.0, "from": root.position, "shown": b.hp, "phase": randf() * TAU, "mood": 0})
 
 func _make_decor() -> void:
@@ -705,10 +727,15 @@ func _sync_building(b: Sim.Building, v: Dictionary, dt: float) -> void:
 	elif low < 0.62 or b.floating or not b.powered or b.need >= 0: mood = 1
 	if v.flash > 0.45 and v.fc != Color.WHITE: mood = 3
 	v.mood = mood
-	v.blink -= dt
-	if v.blink < -0.13: v.blink = randf_range(1.6, 4.6)
-	var frame_ := 4 if mood == 0 and v.blink < 0.0 else mood
-	(v.fm as StandardMaterial3D).uv1_offset = Vector3(frame_ * 0.2, 0, 0)
+	# danger: alarm lights in the windows and a pulsing beacon on the roof
+	var alarm := 0.0
+	if mood == 2 and not held and not idle:
+		alarm = 0.5 + 0.5 * sin(t * 11.0)       # every alarm in town blinks together
+	var beacon: MeshInstance3D = v.beacon
+	beacon.visible = alarm > 0.02
+	var bfm: StandardMaterial3D = v.fm
+	bfm.albedo_color = Color(1.0, 0.16, 0.1, alarm * 0.85)
+	(v.mat as ShaderMaterial).set_shader_parameter("alarm", alarm * 0.8)
 	# material
 	v.flash = maxf(0.0, v.flash - dt * 3.4)
 	var mat: ShaderMaterial = v.mat
