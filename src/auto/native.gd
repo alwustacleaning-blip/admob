@@ -44,6 +44,9 @@ func set_analytics(on: bool) -> void:
 	if _p: _p.setAnalyticsEnabled(on)
 
 # ---- rewarded ads: always started by the player, reward only when earned
+func retry_if_offline() -> void:
+	if _p: _p.retryIfOffline()
+
 func ad_ready() -> bool:
 	return bool(_p.isRewardedReady()) if _p else sim_ads
 

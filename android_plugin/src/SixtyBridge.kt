@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.FileProvider
 import com.google.android.gms.games.PlayGames
@@ -46,6 +47,7 @@ class SixtyBridge(godot: Godot) : GodotPlugin(godot) {
     private val adsStarted = AtomicBoolean(false)
     private val rewardedUnit = if (BuildConfig.DEBUG) TEST_REWARDED else BuildConfig.ADMOB_REWARDED
     private var consent: ConsentInformation? = null
+    @Volatile private var retryConsentAt = Long.MAX_VALUE      // set when the first try had no network
     private var analytics: FirebaseAnalytics? = null
     private var signedIn = false
     private val gamesOn = BuildConfig.GAMES_APP_ID.isNotEmpty()
@@ -82,6 +84,7 @@ class SixtyBridge(godot: Godot) : GodotPlugin(godot) {
             }
         }, { err ->
             Log.w(TAG, "consent update: ${err.message}")
+            retryConsentAt = SystemClock.elapsedRealtime() + 45_000
         })
         // Choices saved in an earlier session are enough to start.
         if (info.canRequestAds()) startAds(act)
@@ -97,6 +100,15 @@ class SixtyBridge(godot: Godot) : GodotPlugin(godot) {
 
     @UsedByGodot
     fun isRewardedReady(): Boolean = adsStarted.get() && RewardedAdPreloader.isAdAvailable(rewardedUnit)
+
+    /** Called on menu screens only, so a consent form can never interrupt a round. */
+    @UsedByGodot
+    fun retryIfOffline() {
+        val act = activity ?: return
+        if (adsStarted.get() || SystemClock.elapsedRealtime() < retryConsentAt) return
+        retryConsentAt = Long.MAX_VALUE
+        act.runOnUiThread { askConsent(act) }
+    }
 
     @UsedByGodot
     fun showRewarded(placement: String) {

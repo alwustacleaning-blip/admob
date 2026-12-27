@@ -78,6 +78,7 @@ func home() -> void:
 	var vs := root.get_viewport_rect().size
 	home_view.cam_look = Vector3(0, 0, 0.6 + maxf(0.0, vs.x / vs.y - 0.47) * 30.0)   # lift the city on short screens
 	screen = "home"
+	Native.retry_if_offline()
 	Screens.home(self)
 
 func open(name_: String, arg = null) -> void:
